@@ -16,6 +16,8 @@ import { Editor } from './components/editor/Editor';
 import { NewQuestion } from './components/editor/NewQuestion';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { Button, Toaster } from './components/ui';
+import { UpdateBanner } from './components/ui/UpdateBanner';
+import { WindowButtons } from './components/ui/WindowButtons';
 
 function useTheme() {
   const theme = useLiveQuery(() => getSettings().then((s) => s.theme), []);
@@ -76,6 +78,7 @@ export function App() {
 
   const pick = () => void pickFiles().then((f) => f.length && setFiles(f));
   const [page, id = ''] = parts;
+  const busy = page === 'practice' || page === 'exam';
   let view;
   if (page === 'subject') view = <SubjectPage key={id} id={id} onAdd={() => setAdding('files')} />;
   else if (page === 'new') view = <NewQuestion key={id} deckId={id} />;
@@ -94,13 +97,15 @@ export function App() {
     <>
       <div className="flex">
         {/* Nothing beside a question: answering needs the whole window and no distraction. */}
-        {page !== 'practice' && page !== 'exam' && <Sidebar page={page} id={id} onAdd={() => setAdding('files')} />}
+        {!busy && <Sidebar page={page} id={id} onAdd={() => setAdding('files')} />}
         <div className="min-w-0 flex-1"><Guard key={parts.join('/')}>{view}</Guard></div>
       </div>
       {adding === 'files' && <AddDialog onPick={pick} onWrite={() => setAdding('write')} onClose={() => setAdding(false)} />}
       {adding === 'write' && <WriteDialog subjectId={page === 'subject' ? id : undefined} onClose={() => setAdding(false)} />}
       {files.length > 0 && <ImportDialog files={files} onClose={() => setFiles([])} />}
       {dragging && <div className="pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-2xl border-4 border-dashed border-pen bg-pen-soft/90 text-2xl font-bold text-pen">Drop to import</div>}
+      {!busy && <UpdateBanner />}
+      {document.documentElement.classList.contains('win-own') && <WindowButtons />}
       <Toaster />
     </>
   );

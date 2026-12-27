@@ -21,8 +21,16 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "category": "Education",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "macOS": { "signingIdentity": "-" }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDEzNDdEMjRBQkI4QzNFQUEKUldTcVBveTdTdEpIRTE1ZXp4bkt0SS9oeDc1dElKYjN0OEd3cXF1L1FiUnZzclYrekhUTnBWb1QK",
+      "endpoints": ["https://github.com/thatBiologyStudent/viva/releases/latest/download/latest.json"],
+      "windows": { "installMode": "quiet" }
+    }
   }
 }

@@ -27,9 +27,11 @@
   --near-soft: #f7ebb8;
   --mark: #d99b3e;
   --learn: #4c8fe0;
+  --logo: url('/mark-light.svg');
   color-scheme: light;
 }
 [data-theme='dark'] {
+  --logo: url('/mark-dark.svg');
   --bg: #0b0b0d;
   --side: #111115;
   --paper: #16161b;
@@ -95,6 +97,23 @@
   .toggle:checked { background: var(--action); border-color: var(--action); }
   .toggle:checked::after { background: var(--on-action); transform: translateX(16px); }
   .card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  /* The top bar doubles as the window's title bar: keep its content clear of the window buttons,
+     but only as far as they reach into the centred column. */
+  .bar { container-type: inline-size; }
+  .bar-3xl { --column: 48rem; }
+  .bar-4xl { --column: 56rem; }
+  .bar-inner {
+    --edge: max(0px, (100cqw - var(--column)) / 2);
+    padding-left: max(var(--gap, 8px), calc(var(--left-buttons, 0px) - var(--edge)));
+    padding-right: max(var(--gap, 8px), calc(var(--right-buttons, 0px) - var(--edge)));
+  }
+  .win-mac { --left-buttons: 84px; }
+  .win-own { --right-buttons: 142px; }
+  @media (min-width: 640px) { .bar-inner { --gap: 16px; } }
+  .side-top { padding: 0 16px; }
+  .win-mac .side-top { padding-left: 84px; }
+  /* With the sidebar open, the Mac's buttons sit in it. */
+  @media (min-width: 1024px) { .win-mac:has(.side-top) { --left-buttons: 0px; } }
 }
 .md > * + * { margin-top: 0.6em; }
 .md ul { list-style: disc; padding-left: 1.4em; }

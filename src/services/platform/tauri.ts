@@ -22,6 +22,12 @@ export function installExternalLinks(): void {
   );
 }
 
+/** On computers the page's own top bar is the title bar. The styles leave room for the window's buttons. */
+export function markWindow(): void {
+  if (!isTauriRuntime() || isPhone()) return;
+  document.documentElement.classList.add(/Mac/i.test(navigator.userAgent) ? 'win-mac' : 'win-own');
+}
+
 /** Android's back gesture: close an open dialog, else go back a page, else leave the app. */
 export function installBackButton(): void {
   if (!isTauriRuntime() || !isPhone()) return;

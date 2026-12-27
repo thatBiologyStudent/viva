@@ -50,7 +50,24 @@ full = ground(230) + FRAME + ART
 # For small places: no frame and no fine lines, everything larger.
 small = ground(230) + scaled(BEAMS + answer(26, 34), 1.36, 528)
 
+
+
+def mark(gold, blue, tick):
+    """The V alone, without a tile, for beside the name. The beams stop short of the answer instead of running behind it."""
+    shape = 'M430 318h164a46 46 0 0 1 46 46v106a46 46 0 0 1-46 46h-42l-40 62-40-62h-42a46 46 0 0 1-46-46V364a46 46 0 0 1 46-46z'
+    stops = ''.join(
+        f'<linearGradient id="{i}" gradientUnits="userSpaceOnUse" x1="0" y1="{y1}" x2="0" y2="{y2}"><stop stop-color="{c[0]}"/><stop offset="1" stop-color="{c[1]}"/></linearGradient>'
+        for i, c, y1, y2 in (('gold', gold, 225, 828), ('blue', blue, 315, 610)))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="212 228 600 600"><defs>{stops}'
+            f'<mask id="cut" maskUnits="userSpaceOnUse" x="212" y="228" width="600" height="600"><path fill="#fff" d="M212 228h600v600H212z"/><path d="{shape}" stroke="#000" stroke-width="58" stroke-linejoin="round"/></mask></defs>'
+            f'<g mask="url(#cut)">{BEAMS}</g>'
+            f'<path d="{shape}" fill="none" stroke="url(#blue)" stroke-width="30" stroke-linejoin="round"/>'
+            f'<path d="M452 417l42 44 82-92" fill="none" stroke="{tick}" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
+
+
 (ROOT / 'branding').mkdir(exist_ok=True)
+(ROOT / 'public/mark-dark.svg').write_text(mark(('#f2dfa4', '#d59b45'), ('#5cd0f7', '#6f7bf5'), '#fbeec2'))
+(ROOT / 'public/mark-light.svg').write_text(mark(('#b9791f', '#8a560a'), ('#1f7fb0', '#4a4fd0'), '#1e1b16'))
 (ROOT / 'branding/viva-icon.svg').write_text(svg(full))
 (ROOT / 'public/logo.svg').write_text(svg(full))
 (ROOT / 'public/favicon.svg').write_text(svg(small))

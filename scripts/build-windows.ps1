@@ -36,8 +36,22 @@ New-Item -ItemType Directory -Force 'release' | Out-Null
 Run 'bun' @('install', '--frozen-lockfile')
 
 if ($Only -ne 'android') {
-    Run 'bun' @('x', 'tauri', 'build', '--bundles', 'nsis')
-    Copy-Item "src-tauri\target\release\bundle\nsis\Viva_${version}_*-setup.exe" 'release\' -Force
+    # Updates are only accepted when signed with this key, the same one as on the Mac. Without it the
+    # app still builds, but not the signature.
+    $key = Join-Path $env:USERPROFILE '.viva-signing\updater.key'
+    $build = @('x', 'tauri', 'build', '--bundles', 'nsis')
+    if (Test-Path $key) {
+        $env:TAURI_SIGNING_PRIVATE_KEY = $key
+        # The key has no password. CI keeps the build from stopping to ask for it.
+        $env:CI = 'true'
+    } else {
+        Write-Host "No ${key}: building without the update signature." -ForegroundColor Yellow
+        $noUpdate = Join-Path $env:TEMP 'viva-no-update.json'
+        [IO.File]::WriteAllText($noUpdate, '{"bundle":{"createUpdaterArtifacts":false}}')
+        $build += @('--config', $noUpdate)
+    }
+    Run 'bun' $build
+    Copy-Item "src-tauri\target\release\bundle\nsis\Viva_${version}_*-setup.exe*" 'release\' -Force
 }
 
 if ($Only -ne 'windows') {

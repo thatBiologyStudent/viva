@@ -1,0 +1,19 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Viva",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 380,
+        "minHeight": 520,
+        "dragDropEnabled": false,
+        "theme": "Dark",
+        "backgroundColor": "#0b0b0d",
+        "decorations": false
+      }
+    ]
+  }
+}

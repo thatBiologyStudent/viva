@@ -24,6 +24,7 @@ tauri-plugin-http = "2"
 tauri-plugin-opener = "2"
 base64 = "0.22"
 
-# Local sync host (desktop only).
+# Local sync host and updates (desktop only).
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tiny_http = "0.12"
+tauri-plugin-updater = "2"

@@ -6,8 +6,9 @@ import { apiReady, askApi, listModels, type ApiModel } from '../../services/grad
 import { gradingPrompt, parseGrade } from '../../services/grading/prompt';
 import type { VibeModels } from '../../services/grading/acp';
 import { askVibe, findVibe, vibeModels, vibePossible } from '../../services/grading/vibe';
-import { isPhone } from '../../services/platform/http';
+import { isPhone, isTauriRuntime } from '../../services/platform/http';
 import { saveSkill } from '../library/Add';
+import { checkForUpdate, openReleasePage, restartToUpdate, useUpdate } from '../../services/update';
 import { Button, Field, LazyInput, Segmented } from '../ui';
 import { Page } from '../ui/Page';
 import { SyncPanel } from './SyncPanel';
@@ -44,9 +45,37 @@ export function SettingsPage() {
         <Section title="Question skill" intro="Teaches your AI to write files for this app. For a tool that wants a .zip, change the ending; the content is the same.">
           <Button onClick={() => void saveSkill()}><Download size={18} aria-hidden /> Save viva-deck.skill</Button>
         </Section>
+        {isTauriRuntime() && <Section title="Updates" intro="Viva looks for new versions on GitHub and fetches them in the background. It never restarts on its own."><Updates /></Section>}
         <p className="text-sm text-muted">Viva {__APP_VERSION__}, free software under the GPL 3.0 or later.</p>
       </div>
     </Page>
+  );
+}
+
+function Updates() {
+  const u = useUpdate();
+  const text = {
+    idle: `You have version ${__APP_VERSION__}.`,
+    checking: 'Looking for a new version…',
+    latest: `You have the newest version, ${__APP_VERSION__}.`,
+    loading: `Fetching version ${u.version}…`,
+    ready: `Version ${u.version} is ready. It starts with the next restart.`,
+    installing: 'Restarting…',
+    manual: `Version ${u.version} is available. You have ${__APP_VERSION__}.`,
+    error: 'The update did not work. Check your connection and try again.',
+  }[u.step];
+  return (
+    <div>
+      <p role="status" className="mb-3">{text}</p>
+      {u.step === 'error' && <p className="mb-3 text-sm break-words text-muted">{u.error}</p>}
+      {u.step === 'ready' ? (
+        <Button kind="primary" onClick={() => void restartToUpdate()}>Restart now</Button>
+      ) : u.step === 'manual' ? (
+        <Button kind="primary" onClick={openReleasePage}>Download</Button>
+      ) : (
+        <Button disabled={['checking', 'loading', 'installing'].includes(u.step)} onClick={() => void checkForUpdate()}>Check for updates</Button>
+      )}
+    </div>
   );
 }
 

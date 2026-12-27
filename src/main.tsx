@@ -3,12 +3,15 @@ import { App } from './App';
 import './index.css';
 import { removeUnusedImages } from './db/library';
 import { gradePending } from './services/grading/grade';
-import { installBackButton, installExternalLinks, installTauriFetch } from './services/platform/tauri';
+import { installBackButton, installExternalLinks, installTauriFetch, markWindow } from './services/platform/tauri';
 import { startSyncRuntime } from './services/sync/runtime';
+import { startUpdateChecks } from './services/update';
 
 installTauriFetch();
 installExternalLinks();
 installBackButton();
+markWindow();
+startUpdateChecks();
 createRoot(document.getElementById('root')!).render(<App />);
 
 void removeUnusedImages()

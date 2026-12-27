@@ -58,6 +58,14 @@ Both must be on the same network with the app open on the main device. Answers f
 
 Results are in `release/`. What each script needs is listed at its top. The Android signing key is made once, in `%USERPROFILE%\.viva-signing`: back it up.
 
+## Updates
+
+On Mac and Windows the app looks for a new release at every start and every six hours, fetches it in the background and shows "Restart now" when it is ready. It never restarts by itself, and says nothing during practice or an exam. On Android it only says that there is a new version.
+
+Updates are only accepted when signed with the key in `~/.viva-signing/updater.key` (`%USERPROFILE%\.viva-signing\updater.key` on Windows). It is not in this repository. The same file is needed on both computers. **Back it up: without it, installed copies can never be updated again.**
+
+For a release: raise `version` in `src-tauri/tauri.conf.json`, run both build scripts, put all files in one `release/` folder, run `python3 scripts/update-manifest.py`, and upload everything in `release/` for that version to a GitHub release with the tag `v<version>`. The repository has to be public for the app to see it.
+
 For development: `bun install`, `bun run dev`, `bun run test`, `bun run lint`.
 
 - `src/format`: the file format and its validator. `skill/viva-deck/references/format.md` describes it.
