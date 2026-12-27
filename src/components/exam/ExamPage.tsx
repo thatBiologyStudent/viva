@@ -94,7 +94,7 @@ function Running({ draft, rows }: { draft: ExamDraft; rows: Map<string, Question
       actions={
         <>
           <span role="timer" className={`px-3 text-lg font-bold tabular-nums ${left < 300 ? 'text-wrong' : ''}`}>{clock}</span>
-          <Button kind="primary" onClick={() => setAsking('hand-in')}>Hand in</Button>
+          <Button kind={pos === items.length - 1 ? 'primary' : 'plain'} onClick={() => setAsking('hand-in')}>Hand in</Button>
         </>
       }
       footer={
@@ -103,7 +103,7 @@ function Running({ draft, rows }: { draft: ExamDraft; rows: Map<string, Question
             <Flag size={17} aria-hidden fill={flagged ? 'currentColor' : 'none'} /> {flagged ? 'Flagged' : 'Flag'}
           </Button>
           <Button disabled={pos === 0} onClick={() => move(pos - 1)} aria-label="Previous question"><ChevronLeft size={18} /></Button>
-          <Button disabled={pos === items.length - 1} onClick={() => move(pos + 1)}>Next <ChevronRight size={18} aria-hidden /></Button>
+          {pos < items.length - 1 && <Button kind="primary" onClick={() => move(pos + 1)}>Next <ChevronRight size={18} aria-hidden /></Button>}
         </>
       }
     >
@@ -164,7 +164,7 @@ export function ResultPage({ id }: { id: string }) {
   const by = new Map(data.attempts.map((a) => [a.questionId, a]));
   return (
     <Page narrow title="Exam result" back={['subject', data.exam.subjectId]}>
-      <p className="text-5xl font-bold">{result.max ? percent(result.points / result.max) : 'Waiting'}</p>
+      <p className="font-display text-5xl font-semibold">{result.max ? percent(result.points / result.max) : 'Waiting'}</p>
       <p className="mt-1 text-muted">{points(result.points)} of {points(result.max)} points{waiting > 0 && `, without ${plural(waiting, 'answer')} still to be graded`}</p>
       {waiting > 0 && (
         <div className="mt-4 rounded-lg bg-near-soft p-4" role="status">

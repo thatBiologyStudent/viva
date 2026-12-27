@@ -145,7 +145,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vibeThinking: '',
   api: { kind: 'openai', base_url: '', model: '', api_key: '' },
   sessionSize: 20,
-  theme: 'system',
+  theme: 'dark',
 };
 
 export class VivaDatabase extends Dexie {

@@ -66,6 +66,19 @@ export function todoText(c: Counts): string {
   return `Done for today.${days > 0 ? ` Next review ${days === 1 ? 'tomorrow' : `in ${days} days`}.` : ''}`;
 }
 
+/** The same for the sidebar, where there is little room. */
+export function todoShort(c: Counts): string {
+  const n = c.due + c.fresh;
+  return !c.total ? 'Empty' : n ? `${n} to do` : 'Done for today';
+}
+
+/** Subjects with an exam ahead first, the nearest on top. */
+export function bySoonestExam(subjects: Subject[]): Subject[] {
+  const today = new Date().toLocaleDateString('sv');
+  const key = (d?: string) => (d && d >= today ? d : '9999');
+  return [...subjects].sort((a, b) => key(a.examDate).localeCompare(key(b.examDate)) || a.name.localeCompare(b.name));
+}
+
 export function dueText(s?: QuestionState): string {
   if (!s || s.due === null) return 'Not started';
   const days = Math.round((s.due - startOfDay(Date.now())) / DAY);

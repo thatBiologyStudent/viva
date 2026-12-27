@@ -68,14 +68,14 @@ export function ImageStage({ imageId, blob, image, children, onPoint, onAspect, 
   );
 }
 
-const TONES = { pen: 'bg-[#2446c8]', right: 'bg-[#14743f]', wrong: 'bg-[#bd2a1c]', near: 'bg-[#9a6200]' };
+const TONES = { pen: 'bg-[#5140c2]', right: 'bg-[#14743f]', wrong: 'bg-[#bd2a1c]', near: 'bg-[#9a6200]' };
 export type Tone = keyof typeof TONES;
 
 /** Pictures stay on white in both themes, so markers use fixed colours. */
 export function Marker({ x, y, label, tone = 'pen', active }: { x: number; y: number; label: string; tone?: Tone; active?: boolean }) {
   return (
     <span
-      className={`pointer-events-none absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-sm font-bold text-white shadow ${TONES[tone]} ${active ? 'ring-4 ring-[#ffe14d]' : ''}`}
+      className={`pointer-events-none absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-sm font-bold text-white shadow ${TONES[tone]} ${active ? 'ring-4 ring-[#f0b74f]' : ''}`}
       style={{ left: pct(x), top: pct(y) }}
     >
       {label}

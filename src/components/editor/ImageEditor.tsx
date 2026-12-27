@@ -78,13 +78,13 @@ export function ImageEditor({ imageId, blob, image, targets, onImage, onTargets 
           {targets && <Areas q={{ targets } as ImageLabel} aspect={aspect} />}
           {masks.map((m, i) => (
             <div key={`m${i}`} tabIndex={0} role="button" aria-label={`Cover ${i + 1}`} onKeyDown={(e) => nudge(e, 'mask', i)} {...handlers('mask', i, 'move')}
-              className={`absolute cursor-move touch-none rounded-sm bg-[#8b95a8]/75 ${selected?.kind === 'mask' && selected.index === i ? 'ring-2 ring-[#2446c8]' : ''}`} style={{ left: pct(m.x), top: pct(m.y), width: pct(m.w), height: pct(m.h) }}>
-              <span {...handlers('mask', i, 'size')} className={`${handle} top-full left-full cursor-nwse-resize bg-[#2446c8]`} />
+              className={`absolute cursor-move touch-none rounded-sm bg-[#8b95a8]/75 ${selected?.kind === 'mask' && selected.index === i ? 'ring-2 ring-[#5140c2]' : ''}`} style={{ left: pct(m.x), top: pct(m.y), width: pct(m.w), height: pct(m.h) }}>
+              <span {...handlers('mask', i, 'size')} className={`${handle} top-full left-full cursor-nwse-resize bg-[#5140c2]`} />
             </div>
           ))}
           {targets?.map((t, i) => (
             <span key={t.id} tabIndex={0} role="button" aria-label={`Marker ${i + 1}: ${t.accepted[0] ?? ''}`} onKeyDown={(e) => nudge(e, 'target', i)} {...handlers('target', i, 'move')}
-              className={`absolute flex size-8 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none items-center justify-center rounded-full border-2 border-white bg-[#2446c8] text-sm font-bold text-white shadow ${selected?.kind === 'target' && selected.index === i ? 'ring-4 ring-[#ffe14d]' : ''}`} style={{ left: pct(t.x), top: pct(t.y) }}>
+              className={`absolute flex size-8 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none items-center justify-center rounded-full border-2 border-white bg-[#5140c2] text-sm font-bold text-white shadow ${selected?.kind === 'target' && selected.index === i ? 'ring-4 ring-[#f0b74f]' : ''}`} style={{ left: pct(t.x), top: pct(t.y) }}>
               {i + 1}
             </span>
           ))}

@@ -148,7 +148,7 @@ function ModelChooser({ api, example, program, onPick }: { api: Settings['api'];
       <ul aria-label="Models" className="mt-2 max-h-64 overflow-y-auto rounded-lg border border-line">
         {hits.map((m) => (
           <li key={m.id}>
-            <button type="button" aria-pressed={m.id === api.model} onClick={() => onPick(m.id)} className={`min-h-11 w-full px-3 py-1.5 text-left ${m.id === api.model ? 'bg-pen-soft font-semibold text-pen' : 'hover:bg-pen-soft'}`}>
+            <button type="button" aria-pressed={m.id === api.model} onClick={() => onPick(m.id)} className={`min-h-11 w-full px-3 py-1.5 text-left ${m.id === api.model ? 'bg-pen-soft font-semibold text-pen' : 'hover:bg-raised'}`}>
               {m.name}
               {m.name !== m.id && <span className="block text-sm font-normal text-muted">{m.id}</span>}
             </button>

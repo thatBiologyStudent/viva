@@ -52,7 +52,7 @@ export function PastExams({ exams }: { exams: ExamRow[] }) {
       <ul className="card divide-y divide-line">
         {[...exams].sort((a, b) => b.finishedAt - a.finishedAt).map((e) => (
           <li key={e.id}>
-            <a href={href(['result', e.id])} className="flex items-center gap-4 px-5 py-3 hover:bg-pen-soft">
+            <a href={href(['result', e.id])} className="flex items-center gap-4 px-5 py-3 hover:bg-raised">
               <span className="flex-1">{new Date(e.finishedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
               <span className="text-sm text-muted">{plural(e.items.length, 'question')}</span>
               <ChevronRight size={18} className="text-muted" aria-hidden />

@@ -9,7 +9,7 @@ export function Page({ title, back, actions, children, narrow, footer }: { title
       <header className="shrink-0 border-b border-line bg-paper">
         <div className={`mx-auto flex min-h-14 items-center gap-1 px-2 sm:px-4 ${width}`}>
           {back && (
-            <a href={href(back)} aria-label="Back" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-pen-soft hover:text-ink">
+            <a href={href(back)} aria-label="Back" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink">
               <ArrowLeft size={22} />
             </a>
           )}

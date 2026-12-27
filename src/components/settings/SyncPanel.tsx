@@ -82,7 +82,7 @@ export function SyncPanel() {
       {code && (
         <Dialog title="Add a device" onClose={() => (setCode(null), void cancelPairing())}>
           <p>On the other device open Settings, choose “Connect to the main device” and enter this code. It works for 10 minutes.</p>
-          <p className="my-6 text-center text-5xl font-bold tracking-[0.25em] tabular-nums">{code}</p>
+          <p className="my-6 text-center font-display text-5xl font-semibold tracking-[0.25em] tabular-nums">{code}</p>
           <p className="text-muted">Address, if it is not found: {status.addresses.map((a) => `${a}:${status.hostPort}`).join(' or ')}</p>
         </Dialog>
       )}

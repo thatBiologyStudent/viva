@@ -45,7 +45,7 @@ export function DeckPage({ id }: { id: string }) {
         {questions.map((q) => {
           const s = lib.states.get(q.id);
           return (
-            <li key={q.id} className="flex items-start gap-1 pr-2 hover:bg-pen-soft">
+            <li key={q.id} className="flex items-start gap-1 pr-2 hover:bg-raised">
               <a href={href(['practice'], { deck: id, question: q.id, mode: 'weak' })} className="min-w-0 flex-1 py-3.5 pl-5">
                   <p className="line-clamp-2"><Markdown inline text={q.data.prompt} /></p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">

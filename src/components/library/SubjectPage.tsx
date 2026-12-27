@@ -38,7 +38,7 @@ export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
         const dc = count(lib.questions.filter((q) => q.deckId === d.id), lib.states);
         return (
           <li key={d.id}>
-            <a href={href(['deck', d.id])} className="flex items-center gap-4 px-5 py-3.5 hover:bg-pen-soft">
+            <a href={href(['deck', d.id])} className="flex items-center gap-4 px-5 py-3.5 hover:bg-raised">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{d.title}</p>
                 <p className="text-sm text-muted">{dayText(d.lectureDate)}, {plural(dc.total, 'question')}{dc.due > 0 && `, ${dc.due} to review`}</p>
@@ -58,7 +58,7 @@ export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
       back={[]}
       actions={
         <>
-          <Button onClick={onAdd} aria-label="Add questions"><Plus size={18} aria-hidden /> <span className="max-sm:hidden">Add questions</span></Button>
+          <Button className="lg:hidden" onClick={onAdd} aria-label="Add questions"><Plus size={18} aria-hidden /> <span className="max-sm:hidden">Add questions</span></Button>
           <IconButton label="Subject options" onClick={() => setOpen('options')}><Settings2 size={20} /></IconButton>
         </>
       }

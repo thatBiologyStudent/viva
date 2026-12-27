@@ -1,54 +1,72 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/plus-jakarta-sans';
 @import 'katex/dist/katex.min.css';
 
-/* Ballpoint blue for the student, red and green for the corrector, highlighter for what is likely. */
+/* The look of Mezzanine, Dramatis and Alembic: near-black surfaces, thin lines, warm greys, and amber
+   for the one thing to do next. Blue comes from their logos and marks what is still being learned. */
 :root {
-  --bg: #eef1f6;
-  --paper: #ffffff;
-  --ink: #18202f;
-  --muted: #586277;
-  --line: #d3d9e4;
-  --pen: #2446c8;
-  --pen-soft: #e4e9fb;
-  --on-pen: #ffffff;
-  --good: #14743f;
-  --good-soft: #dff3e6;
-  --wrong: #bd2a1c;
-  --wrong-soft: #fbe5e2;
-  --near: #855300;
-  --near-soft: #fdeecb;
-  --mark: #ffe14d;
+  --bg: #f4f0e8;
+  --side: #ece7dc;
+  --paper: #fffdf8;
+  --raised: #efe9dc;
+  --ink: #1e1b16;
+  --muted: #645e52;
+  --line: #ddd5c5;
+  /* Amber as text and borders. As a fill it is --action, which would be too pale to read here. */
+  --pen: #8a560a;
+  --pen-soft: #f8e9cc;
+  --action: #dd9f42;
+  --action-hover: #e8b05a;
+  --on-action: #1a1206;
+  --good: #1f6f45;
+  --good-soft: #dcefe0;
+  --wrong: #b02a3a;
+  --wrong-soft: #f9e0e1;
+  --near: #7a5c00;
+  --near-soft: #f7ebb8;
+  --mark: #d99b3e;
+  --learn: #4c8fe0;
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --bg: #10141d;
-  --paper: #1a202c;
-  --ink: #e8ebf2;
-  --muted: #9ca7bc;
-  --line: #333d50;
-  --pen: #93abff;
-  --pen-soft: #26335e;
-  --on-pen: #0f1730;
-  --good: #6fd598;
-  --good-soft: #173726;
-  --wrong: #ff9a8d;
-  --wrong-soft: #482320;
-  --near: #f3c364;
-  --near-soft: #433213;
-  --mark: #d9b81e;
+  --bg: #0b0b0d;
+  --side: #111115;
+  --paper: #16161b;
+  --raised: #1f1f26;
+  --ink: #eceae4;
+  --muted: #a19d92;
+  --line: #2b2b35;
+  --pen: #e0a34a;
+  --pen-soft: #2a2015;
+  --action: #d99b3e;
+  --action-hover: #e5ab52;
+  --on-action: #14100a;
+  --good: #7ccb98;
+  --good-soft: #14291d;
+  --wrong: #f2828d;
+  --wrong-soft: #351a1f;
+  --near: #ead06a;
+  --near-soft: #2f2a13;
+  --mark: #d99b3e;
+  --learn: #66b4f5;
   color-scheme: dark;
 }
 @theme inline {
-  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
   --color-bg: var(--bg);
+  --color-side: var(--side);
+  --color-raised: var(--raised);
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-pen: var(--pen);
   --color-pen-soft: var(--pen-soft);
-  --color-on-pen: var(--on-pen);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-wrong: var(--wrong);
@@ -56,19 +74,26 @@
   --color-near: var(--near);
   --color-near-soft: var(--near-soft);
   --color-mark: var(--mark);
+  --color-learn: var(--learn);
 }
 @layer base {
   html, body, #root { height: 100%; }
-  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.55; letter-spacing: 0.008em; word-spacing: 0.08em; -webkit-tap-highlight-color: transparent; }
   button, [role='button'], summary, label:has(input) { cursor: pointer; }
   button:disabled { cursor: default; }
   :focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
-  h1, h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
+  h1, h2, h3 { font-weight: 600; line-height: 1.25; text-wrap: balance; }
+  h1, h2 { font-family: var(--font-display); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 }
 @layer components {
   .field { width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; color: var(--ink); }
   .field:focus { outline: 2px solid var(--pen); outline-offset: -1px; }
   select.field { appearance: none; padding-right: 36px; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237c879c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center; }
+  .toggle { appearance: none; position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--raised); border: 1px solid var(--muted); transition: background-color 0.15s; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform 0.15s; }
+  .toggle:checked { background: var(--action); border-color: var(--action); }
+  .toggle:checked::after { background: var(--on-action); transform: translateX(16px); }
   .card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
 }
 .md > * + * { margin-top: 0.6em; }

@@ -1,3 +1,5 @@
+<img src="branding/viva-icon.png" width="96" alt="Viva icon" />
+
 # Viva
 
 Practise with questions in the format of your exam. Your AI writes them from your lecture summaries and past exams; the app asks them, checks your answers and brings the weak ones back until the exam.
@@ -60,6 +62,7 @@ For development: `bun install`, `bun run dev`, `bun run test`, `bun run lint`.
 
 - `src/format`: the file format and its validator. `skill/viva-deck/references/format.md` describes it.
 - `skill/viva-deck`: the skill. `bun run skill` packs it.
+- `scripts/build-icons.py`: draws the logo and makes all icons from it.
 - `src/services`: scoring, schedule, grading, exam and sync, without interface code.
 
 ## License

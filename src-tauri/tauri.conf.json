@@ -12,7 +12,7 @@
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Viva", "width": 1180, "height": 820, "minWidth": 380, "minHeight": 520, "dragDropEnabled": false }
+      { "label": "main", "title": "Viva", "width": 1180, "height": 820, "minWidth": 380, "minHeight": 520, "dragDropEnabled": false, "theme": "Dark", "backgroundColor": "#0b0b0d" }
     ],
     "security": {
       "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"

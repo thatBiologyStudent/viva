@@ -144,7 +144,7 @@ function Step({ session, back, onDone }: { session: Session; back: string[]; onD
       narrow
       back={back}
       title={`${plural(left, 'question')} left`}
-      actions={<a href={href(['edit', id])} aria-label="Edit this question" title="Edit this question" className="inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-pen-soft hover:text-ink"><Pencil size={18} /></a>}
+      actions={<a href={href(['edit', id])} aria-label="Edit this question" title="Edit this question" className="inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink"><Pencil size={18} /></a>}
       footer={
         attempt ? (
           <>
@@ -195,7 +195,7 @@ function Summary({ session, back, again }: { session: Session; back: string[]; a
         </>
       }
     >
-      <p className="text-5xl font-bold">{percent(average)}</p>
+      <p className="font-display text-5xl font-semibold">{percent(average)}</p>
       <p className="mt-1 text-muted">on the first try, over {plural(graded.length, 'question')}{waiting > 0 && `. ${plural(waiting, 'answer')} still to be graded`}.</p>
       {missed.length > 0 && (
         <section className="mt-8">

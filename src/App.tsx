@@ -1,4 +1,6 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
+import { isTauri } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getSettings } from './db';
 import { useRoute } from './route';
@@ -6,6 +8,7 @@ import { AddDialog, WriteDialog } from './components/library/Add';
 import { DeckPage } from './components/library/DeckPage';
 import { Home } from './components/library/Home';
 import { ImportDialog, pickFiles } from './components/library/Import';
+import { Sidebar } from './components/library/Sidebar';
 import { SubjectPage } from './components/library/SubjectPage';
 import { Practice, type Scope } from './components/practice/Practice';
 import { ExamPage, ResultPage } from './components/exam/ExamPage';
@@ -20,6 +23,8 @@ function useTheme() {
     if (!theme) return;
     const media = matchMedia('(prefers-color-scheme: dark)');
     const apply = () => (document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme);
+    // The title bar follows too.
+    if (isTauri()) void getCurrentWindow().setTheme(theme === 'system' ? null : theme).catch(() => undefined);
     apply();
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);
@@ -87,7 +92,11 @@ export function App() {
 
   return (
     <>
-      <Guard key={parts.join('/')}>{view}</Guard>
+      <div className="flex">
+        {/* Nothing beside a question: answering needs the whole window and no distraction. */}
+        {page !== 'practice' && page !== 'exam' && <Sidebar page={page} id={id} onAdd={() => setAdding('files')} />}
+        <div className="min-w-0 flex-1"><Guard key={parts.join('/')}>{view}</Guard></div>
+      </div>
       {adding === 'files' && <AddDialog onPick={pick} onWrite={() => setAdding('write')} onClose={() => setAdding(false)} />}
       {adding === 'write' && <WriteDialog subjectId={page === 'subject' ? id : undefined} onClose={() => setAdding(false)} />}
       {files.length > 0 && <ImportDialog files={files} onClose={() => setFiles([])} />}
