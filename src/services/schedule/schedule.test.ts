@@ -81,6 +81,13 @@ test('mock exams follow the profile, favour likely questions and spread topics',
   assert.equal(defaultProfile(pool).sections.length, 2);
 });
 
+test('questions without a topic are not held back in mock exams', () => {
+  const pool = [...Array.from({ length: 20 }, (_, i) => row(`past${i}`, 3, { topic: '' })), ...Array.from({ length: 20 }, (_, i) => row(`t${i}`, 3, { topic: `T${i}` }))];
+  let past = 0;
+  for (let i = 0; i < 300; i++) past += drawExam({ duration_minutes: 10, sections: [{ type: 'multiple_choice', count: 10 }] }, pool).items.filter((x) => x.questionId.startsWith('past')).length;
+  assert.ok(past / 3000 > 0.44 && past / 3000 < 0.56, String(past / 3000));
+});
+
 test('exam results skip answers that wait for grading', () => {
   const qs = new Map([row('a', 3), row('b', 3), row('c', 3)].map((q) => [q.id, q]));
   const at = (id: string, score: number | null) => ({ ...attempt(0, score), questionId: id });

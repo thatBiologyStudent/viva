@@ -1,6 +1,7 @@
 import { db, getSettings, type Attempt, type Grade, type QuestionRow, type Settings, type VivaDatabase } from '../../db';
 import { isWritten } from '../../format/types';
 import { scoreMarks } from '../scoring/score';
+import type { VibeChoice } from './acp';
 import { apiReady, askApi } from './api';
 import { gradingPrompt, parseGrade } from './prompt';
 import { askVibe, findVibe } from './vibe';
@@ -8,7 +9,7 @@ import { askVibe, findVibe } from './vibe';
 export type AiGrader = 'vibe' | 'api';
 
 export interface Asker {
-  vibe: (prompt: string) => Promise<string>;
+  vibe: (prompt: string, choice: VibeChoice) => Promise<string>;
   api: (settings: Settings, prompt: string) => Promise<string>;
 }
 const real: Asker = { vibe: askVibe, api: (s, p) => askApi(s.api, p) };
@@ -29,10 +30,8 @@ export async function gradeWithAi(row: QuestionRow, text: string, grader: AiGrad
   const points = q.key_points;
   if (!text.trim()) return { score: 0, grade: { by: 'app', marks: points.map(() => 'miss' as const) } };
   const prompt = gradingPrompt({ prompt: q.prompt, modelAnswer: q.model_answer ?? '', keyPoints: points, answer: text, language });
-  const once = async () => {
-    const reply = grader === 'vibe' ? await ask.vibe(prompt) : await ask.api(settings ?? (await getSettings()), prompt);
-    return reply;
-  };
+  const s = settings ?? (await getSettings());
+  const once = () => (grader === 'vibe' ? ask.vibe(prompt, { model: s.vibeModel, thinking: s.vibeThinking }) : ask.api(s, prompt));
   let result;
   try {
     result = parseGrade(await once(), points.length);

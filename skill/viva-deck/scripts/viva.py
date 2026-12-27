@@ -97,6 +97,8 @@ class Checker:
             self.err("subject", "deck", '"subject" is missing.')
         if not is_text(d.get("title")):
             self.err("title", "deck", '"title" is missing.')
+        if "kind" in d and d["kind"] not in ("lecture", "past_exam"):
+            self.err("kind", "deck", '"kind" must be one of: lecture, past_exam.')
         if "lecture_date" not in d:
             self.warn("lecture_date_missing", "deck", '"lecture_date" is missing, so the app cannot sort this file by date.')
         elif not is_date(d["lecture_date"]):
@@ -313,7 +315,8 @@ def pack(folder, out):
     if not ok:
         fail("Fix the errors above, then pack again.")
     if not out:
-        date = deck.get("lecture_date", "")
+        # A past exam may have no date, or share it with a lecture.
+        date = deck["title"] if deck.get("kind") == "past_exam" else deck.get("lecture_date", "")
         out = re.sub(r'[\\/:*?"<>|]+', "-", f'{deck["subject"]} {date}'.strip()) + ".viva"
     used = sorted({q["image"]["file"] for q in deck["questions"] if "image" in q})
     tmp = out + ".tmp"

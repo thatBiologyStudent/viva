@@ -5,9 +5,9 @@ import { db } from '../../db';
 import type { QuestionImage } from '../../format/types';
 import { IconButton } from '../ui';
 
-export function useImage(id?: string): string | null | undefined {
+export function useImage(id?: string, unsaved?: Blob): string | null | undefined {
   const row = useLiveQuery(async () => (id ? ((await db.mediaBlobs.get(id)) ?? null) : null), [id]);
-  const blob = row?.blob;
+  const blob = unsaved ?? row?.blob;
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     if (!blob) return setUrl(undefined);
@@ -15,7 +15,7 @@ export function useImage(id?: string): string | null | undefined {
     setUrl(u);
     return () => URL.revokeObjectURL(u);
   }, [blob]);
-  return row === null ? null : url;
+  return row === null && !unsaved ? null : url;
 }
 
 export const pct = (v: number) => `${v * 100}%`;
@@ -27,15 +27,17 @@ export function relative(e: PointerEvent, el: Element): [number, number] {
   return [clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height)];
 }
 
-export function ImageStage({ imageId, image, children, onPoint, onAspect, maskStyle = 'solid' }: {
+export function ImageStage({ imageId, blob, image, children, onPoint, onAspect, maskStyle = 'solid' }: {
   imageId?: string;
+  /** A picture that is not stored yet. */
+  blob?: Blob;
   image: QuestionImage;
   children?: ReactNode;
   onPoint?: (p: [number, number]) => void;
   onAspect?: (a: number) => void;
   maskStyle?: 'solid' | 'none';
 }) {
-  const url = useImage(imageId);
+  const url = useImage(imageId, blob);
   const [zoom, setZoom] = useState(false);
   if (url === null) return <p className="rounded-lg bg-wrong-soft p-4 text-wrong">The image is not on this device. Sync again, or import the file again.</p>;
   return (

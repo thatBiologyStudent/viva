@@ -13,7 +13,7 @@ import { DEFAULT_SETTINGS, VivaDatabase, type QuestionRow } from '../../db';
 import { isWritten } from '../../format/types';
 import { memoryStore } from '../sync/clock';
 import { AcpClient, type LineTransport } from './acp';
-import { askApi } from './api';
+import { askApi, listModels } from './api';
 import { gradePending, gradeWithAi, type Asker } from './grade';
 import { gradingPrompt, parseGrade } from './prompt';
 
@@ -75,6 +75,23 @@ test('grading through Vibe: throwaway sessions, permissions refused', async () =
   await assert.rejects(client.ask('/tmp', 'x'), /not running/);
 });
 
+test('the chosen Vibe model is set for the session, and one that is not offered is skipped', async () => {
+  const log = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'viva-acp-')), 'log');
+  const client = new AcpClient(mockVibe({ MOCK_LOG: log }));
+  await client.start();
+  assert.deepEqual(await client.models('/tmp'), {
+    models: [{ id: 'small', name: 'Mock small', thinking: ['low', 'high'] }, { id: 'large', name: 'Mock large', thinking: ['low', 'medium'] }],
+    current: 'small',
+  });
+  const ask: Asker = { vibe: (p, c) => client.ask('/tmp', p, c), api: () => Promise.reject(new Error('unused')) };
+  const grade = (vibeModel: string, vibeThinking: string) => gradeWithAi(row('secretion-path'), 'Synthesis', 'vibe', 'en', { ...DEFAULT_SETTINGS, vibeModel, vibeThinking }, ask);
+  await grade('large', 'medium'); // `medium` is only offered once the model is set
+  await grade('gone', 'max');
+  const set = fs.readFileSync(log, 'utf8').split('\n').filter((l) => l.includes('='));
+  assert.deepEqual(set, ['model=large', 'thinking=medium']);
+  client.stop();
+});
+
 test('grading through Vibe reports errors', async () => {
   const client = new AcpClient(mockVibe({ MOCK_FAIL: 'Authentication required' }));
   await client.start();
@@ -108,6 +125,26 @@ test('grading through an API: both request styles, errors and offline', async ()
   server.closeAllConnections();
   await new Promise((r) => server.close(r));
   await assert.rejects(askApi({ kind: 'openai', base_url: base, model: 'm', api_key: '' }, 'x'), /Could not reach/);
+});
+
+test('the model list comes from the provider, without models that cannot chat', async () => {
+  const seen: string[] = [];
+  const server = http.createServer((req, res) => {
+    seen.push(`${req.url} ${req.headers.authorization}`);
+    if (req.headers.authorization !== 'Bearer k') return void res.writeHead(401).end('{"message":"Unauthorized"}');
+    const data = req.headers['anthropic-version']
+      ? [{ id: 'claude-x', display_name: 'Claude X' }]
+      : [{ id: 'm-large', name: 'm-large', capabilities: { completion_chat: true } }, { id: 'm-large' }, { id: 'm-other', capabilities: { completion_chat: false } }, { id: 'text-embedding-3' }, { id: 'a/b', name: 'B Chat' }];
+    res.end(JSON.stringify({ data }));
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const base_url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  assert.deepEqual(await listModels({ kind: 'openai', base_url: `${base_url}/v1/`, model: '', api_key: 'k' }), [{ id: 'a/b', name: 'B Chat' }, { id: 'm-large', name: 'm-large' }]);
+  assert.deepEqual(await listModels({ kind: 'anthropic', base_url, model: '', api_key: 'k' }), [{ id: 'claude-x', name: 'Claude X' }]);
+  assert.deepEqual(seen, ['/v1/models Bearer k', '/v1/models?limit=1000 Bearer k']);
+  await assert.rejects(listModels({ kind: 'openai', base_url, model: '', api_key: 'no' }), /Unauthorized \(HTTP 401\)/);
+  server.closeAllConnections();
+  server.close();
 });
 
 test('waiting answers are graded later, and blank ones without an AI', async () => {

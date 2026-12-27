@@ -7,10 +7,12 @@ For Mac, Windows and Android, with sync over your own Wi-Fi. No account, no clou
 ## How it works
 
 1. **Give your AI the skill.** In the app: Settings, "Save viva-deck.skill". Install it in Claude, or any tool that reads Claude skills. If the tool wants a `.zip`, rename the file.
-2. **Ask for questions**, for example: "Write a question file for the lecture of 3 November from this summary. The past exams are attached." You get one `.viva` file per lecture.
-3. **Import** the files by dropping them on the window. They are grouped by subject. If a file has errors, "Copy problems for the AI" gives you a text to paste back.
+2. **Ask for questions**, for example: "Write a question file for the lecture of 3 November from this summary. The past exams are attached." You get one `.viva` file per lecture. A whole past exam can be a file of its own: "Make a Viva file of this past exam".
+3. **Add questions**: choose the files, or drop them on the window. They are grouped by subject. If a file has errors, "Copy problems for the AI" gives you a text to paste back.
 
 Importing a corrected file again updates its questions and keeps your progress.
+
+You can also write questions yourself, without an AI: "New question" in any lecture or past exam, or "Add questions", "Write my own" to start a new one. Pictures can come from your computer or phone. Importing a file again never removes questions you wrote.
 
 ## Questions and scoring
 
@@ -27,7 +29,7 @@ An AI is never asked about anything with a definitive answer. Capitals, accents 
 Written answers are marked point by point. You can change every mark. Who grades is set in Settings:
 
 - **Mistral Vibe** on a computer where `vibe-acp` is installed and signed in
-- **Any OpenAI-compatible provider**, including local ones such as Ollama, or **Claude**
+- **An AI provider**: Mistral, Claude, LiteRouter, OpenRouter, Ollama, LM Studio or anything OpenAI-compatible. The app loads its list of models
 - **You**, with the list of key points
 
 Answers given offline or on the phone can be graded later.
@@ -36,7 +38,7 @@ Answers given offline or on the phone can be graded later.
 
 A question below 75 % comes back in the same session. Across days, the FSRS algorithm plans the reviews. Set the exam date of a subject and reviews are fitted in before it, important questions first.
 
-A mock exam is timed and has the format of the real one. It counts towards your reviews.
+A mock exam is timed and has the format of the real one. It draws from everything in the subject, past exams included. A past exam file can also be taken as it was, in full. Both count towards your reviews.
 
 ## Sync
 

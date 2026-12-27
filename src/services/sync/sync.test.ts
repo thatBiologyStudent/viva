@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { EXAMPLE, exampleDeck } from '../../../fixtures/build-cases';
 import { getSettings, saveSettings, VivaDatabase, type Attempt } from '../../db';
-import { deleteDeck, importDeck, previewImport, saveQuestion } from '../../db/library';
+import { createDeck, createQuestion, deleteDeck, importDeck, previewImport, saveQuestion } from '../../db/library';
 import type { DeckFile } from '../../format/read';
-import type { Deck } from '../../format/types';
+import type { Deck, Question } from '../../format/types';
 import { questionState } from '../schedule/schedule';
 import { memoryStore } from './clock';
 import { newPairingCode } from './crypto';
@@ -65,6 +65,32 @@ test('decks and images travel, deletes too, and a quiet round moves nothing', as
   await sync(host, phone);
   assert.equal(await host.questions.count(), 0);
   assert.equal(await host.decks.count(), 0);
+});
+
+test('questions written on the phone arrive with their picture and survive a new import on the main device', async () => {
+  const [host, phone] = [await device('mac'), await device('phone')];
+  await importDeck(file(), {}, host);
+  await pair(host, phone);
+  await sync(host, phone);
+  await tick();
+  const q: Question = { id: '', type: 'short_answer', prompt: 'Mine?', points: 1, importance: 3, accepted: ['yes'], image: { file: 'images/own.png' } };
+  const picture = new Blob(['my picture'], { type: 'image/png' });
+  const added = await createQuestion('example-cellbio-2026-11-03', q, picture, phone);
+  const deck = await createDeck({ subject: 'Physics', title: 'Optics', kind: 'lecture' }, phone);
+  const other = await createQuestion(deck, q, picture, phone);
+  await tick();
+  await sync(host, phone);
+  const row = (await host.questions.get(added))!;
+  assert.equal((await host.mediaBlobs.get(row.imageId!))!.blob.size, picture.size);
+  assert.equal((await host.decks.get(deck))!.title, 'Optics');
+  await importDeck(file((d) => void d.questions.splice(3)), {}, host);
+  await tick();
+  await sync(host, phone);
+  for (const db of [host, phone]) {
+    assert.equal(await db.questions.where('deckId').equals('example-cellbio-2026-11-03').count(), 4);
+    assert.ok(await db.questions.get(added));
+    assert.ok(await db.questions.get(other));
+  }
 });
 
 test('answers given offline on two devices are both kept, and both agree on the schedule', async () => {

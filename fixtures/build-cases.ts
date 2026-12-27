@@ -26,6 +26,8 @@ export const cases: Case[] = [
   { name: 'missing title', deck: edit((d) => delete d.title), expect: ['title'] },
   { name: 'impossible date', deck: edit((d) => (d.lecture_date = '2026-02-30')), expect: ['lecture_date'] },
   { name: 'no date is only a warning', deck: edit((d) => delete d.lecture_date), expect: [] },
+  { name: 'past exam without topics', deck: edit((d) => { d.kind = 'past_exam'; d.questions.forEach((q: Any) => delete q.topic); }), expect: [] },
+  { name: 'unknown kind', deck: edit((d) => (d.kind = ['exam'])), expect: ['kind'] },
   { name: 'no questions', deck: edit((d) => (d.questions = [])), expect: ['questions_empty'] },
   { name: 'bad profile', deck: edit((d) => (d.exam_profile = { duration_minutes: 0, sections: [{ type: 'essay', count: 1 }] })), expect: ['exam_profile'] },
   { name: 'duplicate id', deck: edit((d, q) => (q('pump-ratio').id = 'krebs-site')), expect: ['q_id_duplicate'] },

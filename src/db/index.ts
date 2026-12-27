@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { ExamProfile, Question, QuestionType } from '../format/types';
+import type { DeckKind, ExamProfile, Question, QuestionType } from '../format/types';
 import { defaultStore, SyncClock, type ClockStore } from '../services/sync/clock';
 import { installSyncHooks, tagTransaction, type SyncStamp, type Tombstone } from '../services/sync/hooks';
 
@@ -19,6 +19,9 @@ export interface DeckRow extends SyncStamp {
   id: string;
   subjectId: string;
   title: string;
+  kind?: DeckKind;
+  /** Past exams: the time allowed. */
+  minutes?: number;
   lectureDate?: string;
   language?: string;
   sources?: { kind: string; name: string }[];
@@ -39,6 +42,8 @@ export interface QuestionRow extends SyncStamp {
   imageId?: string;
   /** Changed in the app; a re-import keeps this version unless told otherwise. */
   editedAt?: number;
+  /** Written in the app, so no file has it; importing one must not remove it. */
+  own?: boolean;
 }
 
 /** What the student entered. Which field is used depends on the question type. */
@@ -125,6 +130,9 @@ export interface Settings extends SyncStamp {
   id: 'app';
   /** `auto`: Vibe where it is installed, else the API, else the checklist. */
   grader: 'auto' | 'vibe' | 'api' | 'self';
+  /** Empty: Vibe's own default. */
+  vibeModel: string;
+  vibeThinking: string;
   api: { kind: 'openai' | 'anthropic'; base_url: string; model: string; api_key: string };
   sessionSize: number;
   theme: 'system' | 'light' | 'dark';
@@ -133,6 +141,8 @@ export interface Settings extends SyncStamp {
 export const DEFAULT_SETTINGS: Settings = {
   id: 'app',
   grader: 'auto',
+  vibeModel: '',
+  vibeThinking: '',
   api: { kind: 'openai', base_url: '', model: '', api_key: '' },
   sessionSize: 20,
   theme: 'system',

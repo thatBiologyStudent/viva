@@ -1,4 +1,5 @@
 import {
+  DECK_KINDS,
   FORMAT_VERSION,
   gapIds,
   LABEL_MODES,
@@ -61,6 +62,7 @@ export function validateDeck(raw: unknown, images?: Iterable<string>): { issues:
   if (typeof raw.id !== 'string' || !ID.test(raw.id)) err('id', 'deck', '"id" must be a short text without spaces or slashes.');
   if (!isText(raw.subject)) err('subject', 'deck', '"subject" is missing.');
   if (!isText(raw.title)) err('title', 'deck', '"title" is missing.');
+  if (raw.kind !== undefined && !DECK_KINDS.includes(raw.kind as never)) err('kind', 'deck', `"kind" must be one of: ${DECK_KINDS.join(', ')}.`);
   if (raw.lecture_date === undefined) warn('lecture_date_missing', 'deck', '"lecture_date" is missing, so the app cannot sort this file by date.');
   else if (!isDate(raw.lecture_date)) err('lecture_date', 'deck', '"lecture_date" must be a real date like 2026-11-03.');
   if (raw.exam_profile !== undefined) checkProfile(raw.exam_profile, err);

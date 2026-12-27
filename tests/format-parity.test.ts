@@ -43,6 +43,18 @@ test('a file packed by the script opens in the app', async () => {
   fs.rmSync(dir, { recursive: true });
 });
 
+test('a past exam needs no topics, and its questions know where they come from', async () => {
+  const d = exampleDeck();
+  Object.assign(d, { kind: 'past_exam', title: 'Exam 2024' });
+  for (const q of d.questions) delete q.topic;
+  delete d.questions[0].source;
+  d.questions = d.questions.filter((q) => !q.image);
+  const r = await readDeckFile('exam.json', new TextEncoder().encode(JSON.stringify(d)));
+  assert.deepEqual(r.issues, []);
+  assert.deepEqual(r.deck?.questions[0].source, { kind: 'past_exam', ref: 'Exam 2024' });
+  assert.deepEqual(r.deck?.questions[1].source, d.questions[1].source);
+});
+
 test('bad files give a readable problem instead of an exception', async () => {
   const enc = new TextEncoder();
   assert.match((await readDeckFile('a.viva', enc.encode('PK nonsense'))).issues[0].message, /damaged/);

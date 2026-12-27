@@ -1,102 +1,137 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, FileUp, Trash2 } from 'lucide-react';
-import { db, type Subject } from '../../db';
+import { ChevronRight, Plus, Settings2, Trash2 } from 'lucide-react';
+import { db, type DeckRow, type Subject } from '../../db';
 import { deleteSubject } from '../../db/library';
 import { go, href } from '../../route';
-import { Button, Confirm, Field, LazyInput, percent, plural, Progress } from '../ui';
+import { Button, Confirm, Dialog, Field, IconButton, LazyInput, Legend, percent, plural, Progress } from '../ui';
 import { Page } from '../ui/Page';
-import { ExamPanel } from '../exam/ExamPanel';
-import { count, dayText, useLibrary } from './stats';
+import { ExamPanel, PastExams } from '../exam/ExamPanel';
+import { count, dayText, examText, todoText, useLibrary } from './stats';
 
-export function SubjectPage({ id, onImport }: { id: string; onImport: () => void }) {
+export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
   const lib = useLibrary(id);
-  const [removing, setRemoving] = useState(false);
+  const [open, setOpen] = useState<'options' | 'remove'>();
   const exams = useLiveQuery(() => db.exams.where('subjectId').equals(id).toArray(), [id]);
   if (!lib) return <Page title="" back={[]}>{null}</Page>;
   const s = lib.subjects.find((x) => x.id === id);
   if (!s) return <Page title="Not found" back={[]}><p>This subject no longer exists.</p></Page>;
   const save = (patch: Partial<Subject>) => void db.subjects.update(id, patch);
   const c = count(lib.questions, lib.states);
-  const topics = [...new Set(lib.questions.map((q) => q.topic))]
+  const isPast = new Set(lib.decks.filter((d) => d.kind === 'past_exam').map((d) => d.id));
+  // Past exam questions often have no topic. They have a section of their own, so they are not listed as "Without a topic".
+  const byTopic = lib.questions.filter((q) => q.topic || !isPast.has(q.deckId));
+  const topics = [...new Set(byTopic.map((q) => q.topic))]
     .map((t) => {
-      const qs = lib.questions.filter((q) => q.topic === t);
+      const qs = byTopic.filter((q) => q.topic === t);
       const scores = qs.map((q) => lib.states.get(q.id)?.lastScore).filter((x) => x != null);
       return { t, c: count(qs, lib.states), weight: qs.reduce((n, q) => n + q.importance, 0), last: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null };
     })
     .sort((a, b) => b.weight - a.weight);
   const decks = [...lib.decks].sort((a, b) => (a.lectureDate ?? '').localeCompare(b.lectureDate ?? '') || a.title.localeCompare(b.title));
+  const lectures = decks.filter((d) => !isPast.has(d.id));
+  const past = decks.filter((d) => isPast.has(d.id)).reverse();
   const todo = c.due + c.fresh;
+  const deckList = (list: DeckRow[]) => (
+    <ul className="card divide-y divide-line empty:hidden">
+      {list.map((d) => {
+        const dc = count(lib.questions.filter((q) => q.deckId === d.id), lib.states);
+        return (
+          <li key={d.id}>
+            <a href={href(['deck', d.id])} className="flex items-center gap-4 px-5 py-3.5 hover:bg-pen-soft">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{d.title}</p>
+                <p className="text-sm text-muted">{dayText(d.lectureDate)}, {plural(dc.total, 'question')}{dc.due > 0 && `, ${dc.due} to review`}</p>
+              </div>
+              <div className="hidden w-32 sm:block"><Progress solid={dc.solid} learning={dc.learning} total={dc.total} /></div>
+              <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
-    <Page title={s.name} back={[]} actions={<Button onClick={onImport}><FileUp size={18} aria-hidden /> Import</Button>}>
+    <Page
+      title={s.name}
+      back={[]}
+      actions={
+        <>
+          <Button onClick={onAdd} aria-label="Add questions"><Plus size={18} aria-hidden /> <span className="max-sm:hidden">Add questions</span></Button>
+          <IconButton label="Subject options" onClick={() => setOpen('options')}><Settings2 size={20} /></IconButton>
+        </>
+      }
+    >
       <div className="space-y-9">
-        <section className="card p-5">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div>
-              <p className="text-3xl font-bold">{c.due > 0 ? `${c.due} due` : c.fresh > 0 ? `${c.fresh} new` : 'All caught up'}</p>
-              <p className="text-muted">{c.solid} of {plural(c.total, 'question')} solid, {c.learning} in progress, {c.fresh} new</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => go(['practice'], { subject: id, mode: 'weak' })} disabled={!c.total}>Weakest first</Button>
-              <Button kind="primary" onClick={() => go(['practice'], { subject: id })} disabled={!c.total}>{todo ? 'Practise' : 'Practise anyway'}</Button>
-            </div>
+        <div className="space-y-4">
+          <label className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold">{examText(s.examDate) ?? 'When is the exam?'}</span>
+            <input type="date" className="field w-auto!" value={s.examDate ?? ''} onChange={(e) => save({ examDate: e.target.value || undefined })} />
+            {!s.examDate && <span className="text-sm text-muted">Reviews are then planned to fit before it.</span>}
+          </label>
+          <div className="grid gap-4 md:grid-cols-2">
+            <section className="card flex flex-col p-5">
+              <h2 className="text-xl">Practise</h2>
+              <p className="mt-1">{todoText(c)}</p>
+              <p className="mt-1 text-sm text-muted">You see the answer after each question. What you get wrong comes back.</p>
+              <div className="mt-4 mb-2"><Progress solid={c.solid} learning={c.learning} total={c.total} /></div>
+              <Legend solid={c.solid} learning={c.learning} fresh={c.fresh} />
+              <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                <Button kind={todo ? 'primary' : 'plain'} onClick={() => go(['practice'], { subject: id })} disabled={!c.total}>{todo ? 'Practise' : 'Practise anyway'}</Button>
+                {todo > 0 && c.learning > 0 && <Button onClick={() => go(['practice'], { subject: id, mode: 'weak' })}>Only my weakest</Button>}
+              </div>
+            </section>
+            <ExamPanel subject={s} questions={lib.questions} draft={lib.drafts[0]} />
           </div>
-          <div className="mt-4"><Progress solid={c.solid} learning={c.learning} total={c.total} /></div>
-        </section>
+        </div>
 
         <section>
           <h2 className="mb-3 text-xl">Lectures</h2>
-          {decks.length === 0 && <p className="text-muted">No files yet. Import one to start.</p>}
-          <ul className="card divide-y divide-line empty:hidden">
-            {decks.map((d) => {
-              const dc = count(lib.questions.filter((q) => q.deckId === d.id), lib.states);
-              return (
-                <li key={d.id}>
-                  <a href={href(['deck', d.id])} className="flex items-center gap-4 px-5 py-3.5 hover:bg-pen-soft">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{d.title}</p>
-                      <p className="text-sm text-muted">{dayText(d.lectureDate)}, {plural(dc.total, 'question')}{dc.due > 0 && `, ${dc.due} due`}</p>
-                    </div>
-                    <div className="hidden w-32 sm:block"><Progress solid={dc.solid} learning={dc.learning} total={dc.total} /></div>
-                    <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          {lectures.length === 0 && <p className="text-muted">No lectures yet. Use “Add questions” to start.</p>}
+          {deckList(lectures)}
         </section>
+
+        {past.length > 0 && (
+          <section>
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl">Past exams</h2>
+                <p className="text-muted">Open one to take it in full, against the clock.</p>
+              </div>
+              <Button onClick={() => go(['practice'], { subject: id, past: '1' })}>Practise their questions</Button>
+            </div>
+            {deckList(past)}
+          </section>
+        )}
 
         {topics.length > 0 && (
           <section>
             <h2 className="text-xl">Topics</h2>
-            <p className="mb-3 text-muted">The most important for the exam come first.</p>
+            <p className="mb-3 text-muted">The most important for the exam come first, with your latest score.</p>
             <ul className="card divide-y divide-line">
               {topics.map(({ t, c: tc, last }) => (
                 <li key={t} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
                   <span className="min-w-0 flex-1 basis-40 font-semibold">{t || 'Without a topic'}</span>
                   <div className="w-24 sm:w-32"><Progress solid={tc.solid} learning={tc.learning} total={tc.total} /></div>
-                  <span className="w-20 text-sm text-muted sm:text-right">{last === null ? 'not yet' : `last ${percent(last)}`}</span>
-                  <Button kind="quiet" className="ml-auto px-2! sm:ml-0" onClick={() => go(["practice"], { subject: id, topic: t, mode: 'weak' })}>Practise</Button>
+                  <span className="w-24 text-sm text-muted sm:text-right">{last === null ? 'Not started' : percent(last)}</span>
+                  <Button kind="quiet" className="ml-auto px-2! text-pen! sm:ml-0" onClick={() => go(['practice'], { subject: id, topic: t, mode: 'weak' })}>Practise</Button>
                 </li>
               ))}
             </ul>
           </section>
         )}
 
-        <ExamPanel subject={s} questions={lib.questions} draft={lib.drafts[0]} exams={exams ?? []} />
-
-        <section>
-          <h2 className="mb-3 text-xl">Subject</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name"><LazyInput value={s.name} onSave={(v) => v.trim() && save({ name: v.trim(), aliases: [...new Set([...s.aliases, s.id])] })} /></Field>
-            <Field label="Exam date" hint="Reviews are planned to fit before it."><input type="date" className="field" value={s.examDate ?? ''} onChange={(e) => save({ examDate: e.target.value || undefined })} /></Field>
-          </div>
-          <Button kind="danger" className="mt-5" onClick={() => setRemoving(true)}><Trash2 size={18} aria-hidden /> Delete subject</Button>
-        </section>
+        <PastExams exams={exams ?? []} />
       </div>
-      {removing && (
-        <Confirm danger title={`Delete ${s.name}?`} action="Delete" onClose={() => setRemoving(false)} onConfirm={() => void deleteSubject(id).then(() => go([], undefined, true))}>
+      {open === 'options' && (
+        <Dialog title="Subject options" onClose={() => setOpen(undefined)} footer={<Button kind="primary" onClick={() => setOpen(undefined)}>Done</Button>}>
+          <Field label="Name"><LazyInput value={s.name} onSave={(v) => v.trim() && save({ name: v.trim(), aliases: [...new Set([...s.aliases, s.id])] })} /></Field>
+          <Button kind="danger" className="mt-6" onClick={() => setOpen('remove')}><Trash2 size={18} aria-hidden /> Delete subject</Button>
+        </Dialog>
+      )}
+      {open === 'remove' && (
+        <Confirm danger title={`Delete ${s.name}?`} action="Delete" onClose={() => setOpen(undefined)} onConfirm={() => void deleteSubject(id).then(() => go([], undefined, true))}>
           All its lectures, questions and your answers are removed, on synced devices too. This cannot be undone.
         </Confirm>
       )}

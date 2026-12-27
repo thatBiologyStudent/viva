@@ -5,6 +5,11 @@ import fs from 'node:fs';
 const out = (o) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...o }) + '\n');
 const log = (l) => process.env.MOCK_LOG && fs.appendFileSync(process.env.MOCK_LOG, l + '\n');
 const waiting = new Map();
+const LEVELS = { small: ['low', 'high'], large: ['low', 'medium'] };
+const configOptions = (model) => [
+  { id: 'model', type: 'select', currentValue: model, options: Object.entries(LEVELS).map(([value, thinking_levels]) => ({ value, name: `Mock ${value}`, _meta: { thinking_levels } })) },
+  { id: 'thinking', type: 'select', currentValue: 'low', options: LEVELS[model].map((value) => ({ value, name: value })) },
+];
 let n = 0;
 console.log('starting up, not JSON');
 readline.createInterface({ input: process.stdin }).on('line', async (line) => {
@@ -12,7 +17,11 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
   if (!method) return waiting.get(id)?.(result);
   log(method);
   if (method === 'initialize') return out({ id, result: { protocolVersion: 1, agentCapabilities: { sessionCapabilities: { delete: {} } } } });
-  if (method === 'session/new') return out({ id, result: { sessionId: `s${++n}` } });
+  if (method === 'session/new') return out({ id, result: { sessionId: `s${++n}`, configOptions: configOptions('small') } });
+  if (method === 'session/set_config_option') {
+    log(`${params.configId}=${params.value}`);
+    return out({ id, result: { configOptions: configOptions(params.configId === 'model' ? params.value : 'large') } });
+  }
   if (method === 'session/delete') return out({ id, result: {} });
   if (method !== 'session/prompt') return out({ id, error: { code: -32601, message: 'no' } });
   if (process.env.MOCK_FAIL) return out({ id, error: { code: -32000, message: process.env.MOCK_FAIL } });

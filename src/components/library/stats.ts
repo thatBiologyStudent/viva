@@ -28,15 +28,18 @@ export interface Counts {
   learning: number;
   fresh: number;
   due: number;
+  /** When the next review falls due, if none is due now. */
+  next: number | null;
 }
 
 export function count(questions: QuestionRow[], states: Map<string, QuestionState>): Counts {
-  const c: Counts = { total: questions.length, solid: 0, learning: 0, fresh: 0, due: 0 };
+  const c: Counts = { total: questions.length, solid: 0, learning: 0, fresh: 0, due: 0, next: null };
   for (const q of questions) {
     const s = states.get(q.id);
     if (!s || s.status === 'new') c.fresh++;
     else c[s.status]++;
     if (isDue(s)) c.due++;
+    else if (s?.due != null && (c.next === null || s.due < c.next)) c.next = s.due;
   }
   return c;
 }
@@ -54,8 +57,17 @@ export function dayText(date?: string): string {
   return t === null ? 'No date' : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/** What there is to do in a set of questions, in one line. */
+export function todoText(c: Counts): string {
+  if (!c.total) return 'No questions yet';
+  const parts = [c.due && `${c.due} to review`, c.fresh && `${c.fresh} new`].filter(Boolean);
+  if (parts.length) return `Today: ${parts.join(', ')}`;
+  const days = c.next === null ? 0 : Math.round((startOfDay(c.next) - startOfDay(Date.now())) / DAY);
+  return `Done for today.${days > 0 ? ` Next review ${days === 1 ? 'tomorrow' : `in ${days} days`}.` : ''}`;
+}
+
 export function dueText(s?: QuestionState): string {
-  if (!s || s.due === null) return 'New';
+  if (!s || s.due === null) return 'Not started';
   const days = Math.round((s.due - startOfDay(Date.now())) / DAY);
-  return days <= 0 ? 'Due now' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+  return days <= 0 ? 'Review today' : days === 1 ? 'Review tomorrow' : `Review in ${days} days`;
 }

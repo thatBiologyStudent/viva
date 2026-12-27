@@ -1,11 +1,11 @@
 ---
 name: viva-deck
-description: Turn a lecture summary and past exams into a .viva question file for the Viva exam practice app (multiple choice, fill in the gaps, short and long answers, labelling images). Use when the user asks for mock exam questions, practice questions, a question deck or a .viva file, or wants to revise one.
+description: Turn a lecture summary and past exams into a .viva question file for the Viva exam practice app (multiple choice, fill in the gaps, short and long answers, labelling images). Use when the user asks for mock exam questions, practice questions, a question deck or a .viva file, or wants to revise one, or wants a whole past exam in the app.
 ---
 
 # Writing Viva decks
 
-A `.viva` file holds the practice questions for **one lecture**. It is a zip with `deck.json` and an `images/` folder. The user imports it into the Viva app, which asks the questions, scores them and repeats the weak ones.
+A `.viva` file holds the practice questions for **one lecture**, or **one whole past exam**. It is a zip with `deck.json` and an `images/` folder. The user imports it into the Viva app, which asks the questions, scores them and repeats the weak ones.
 
 Read `references/format.md` before writing `deck.json`. `example/` is a complete deck that uses every question type.
 
@@ -68,6 +68,17 @@ Follow the past exams. Without any, mix the types.
 - **Explanation**: say why the answer is right in one to three sentences. It is shown after answering and is where the learning happens.
 - **Past exam questions**: mark them with `"source": {"kind": "past_exam", "ref": "Exam 2024, question 3"}`. Mark questions you wrote from the summary as `summary`, even if they imitate the exam.
 - Aim for 15 to 40 questions per lecture. Quality before quantity.
+
+## A past exam as its own file
+
+When the user wants a past exam itself in the app, make one file per exam with `"kind": "past_exam"`. The app lists it under "Past exams" instead of "Lectures", and the user can take it in full against the clock.
+
+- Keep **every question, in the original order**, with its original wording and points. Do not add any. If a question cannot be asked in the app (a drawing, for example), use the closest type and tell the user, or leave it out and say so.
+- `title` is the name of the exam ("Exam winter 2024"), `lecture_date` the day it was held. Leave the date out if it is unknown. Put the time allowed into `exam_profile`.
+- **Topics are optional.** An exam mixes them, so do not split it up. Set `topic` only where the lecture is obvious, with exactly the wording of the lecture files; otherwise leave the field out.
+- Take answers from the official solution, or else from the user's material. If neither has the answer, ask the user, and never present your own answer as the official one.
+- The importance rules above apply here too: a question that came up in several exams gets a 5.
+- If a past exam has its own file, do not copy its questions into the lecture files as well. Use it there only as evidence for what is likely.
 
 ## Images
 

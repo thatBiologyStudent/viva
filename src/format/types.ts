@@ -11,6 +11,10 @@ export type LabelMode = (typeof LABEL_MODES)[number];
 export const SOURCE_KINDS = ['past_exam', 'summary', 'slides', 'other'] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
+/** What a file holds. A past exam covers many topics, so it is not filed as a lecture. */
+export const DECK_KINDS = ['lecture', 'past_exam'] as const;
+export type DeckKind = (typeof DECK_KINDS)[number];
+
 /** Rectangle covering part of an image, in fractions of its width and height (0 to 1). */
 export interface Mask {
   x: number;
@@ -138,7 +142,9 @@ export interface Deck {
   id: string;
   subject: string;
   title: string;
-  /** YYYY-MM-DD */
+  /** Default: lecture. */
+  kind?: DeckKind;
+  /** YYYY-MM-DD; for a past exam the day it was held. */
   lecture_date?: string;
   language?: string;
   sources?: { kind: SourceKind; name: string }[];

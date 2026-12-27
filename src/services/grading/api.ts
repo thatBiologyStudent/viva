@@ -22,19 +22,49 @@ async function errorText(res: Response): Promise<string> {
   return `The AI provider answered with HTTP ${res.status}.`;
 }
 
-/** Send one prompt and return the reply text. */
-export async function askApi(api: Api, prompt: string, structured = true, signal?: AbortSignal): Promise<string> {
+function connection(api: Api): { root: string; headers: Record<string, string> } {
   const anthropic = api.kind === 'anthropic';
   const base = (api.base_url || (anthropic ? ANTHROPIC_URL : '')).trim().replace(/\/+$/, '');
-  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  const headers: Record<string, string> = {};
   if (api.api_key) headers.authorization = `Bearer ${api.api_key}`;
   if (anthropic) {
     headers['anthropic-version'] = '2026-10-21';
     // The app's web view counts as a browser. The key is the user's own and stays on this device.
     headers['anthropic-dangerous-direct-browser-access'] = 'true';
   }
+  return { root: anthropic ? `${base.replace(/\/v1$/, '')}/v1` : base, headers };
+}
+
+export interface ApiModel {
+  id: string;
+  name: string;
+}
+
+/** Models that cannot hold a conversation, for providers that do not say so themselves. */
+const NOT_CHAT = /embed|moderation|whisper|transcri|(^|[-/])(tts|ocr|dall-e|sora)([-/]|$)|realtime|gpt-image|:batch$/i;
+
+/** The models the provider offers for this key, by name. */
+export async function listModels(api: Api): Promise<ApiModel[]> {
+  const { root, headers } = connection(api);
+  const res = await platformFetch(`${root}/models${api.kind === 'anthropic' ? '?limit=1000' : ''}`, { headers, timeoutMs: 20_000 });
+  if (!res.ok) throw new Error(await errorText(res));
+  const body = (await res.json()) as { data?: unknown };
+  const list = (Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : []) as { id?: string; name?: string | null; display_name?: string; capabilities?: { completion_chat?: boolean } }[];
+  const out = new Map<string, ApiModel>();
+  for (const m of list) {
+    if (typeof m?.id !== 'string' || m.capabilities?.completion_chat === false || NOT_CHAT.test(m.id)) continue;
+    out.set(m.id, { id: m.id, name: m.display_name || m.name || m.id });
+  }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Send one prompt and return the reply text. */
+export async function askApi(api: Api, prompt: string, structured = true, signal?: AbortSignal): Promise<string> {
+  const anthropic = api.kind === 'anthropic';
+  const { root, headers } = connection(api);
+  headers['content-type'] = 'application/json';
   const messages = [{ role: 'user', content: prompt }];
-  const res = await platformFetch(anthropic ? `${base.replace(/\/v1$/, '')}/v1/messages` : `${base}/chat/completions`, {
+  const res = await platformFetch(`${root}/${anthropic ? 'messages' : 'chat/completions'}`, {
     method: 'POST',
     headers,
     body: JSON.stringify(

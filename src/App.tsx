@@ -2,6 +2,7 @@ import { Component, useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getSettings } from './db';
 import { useRoute } from './route';
+import { AddDialog, WriteDialog } from './components/library/Add';
 import { DeckPage } from './components/library/DeckPage';
 import { Home } from './components/library/Home';
 import { ImportDialog, pickFiles } from './components/library/Import';
@@ -9,6 +10,7 @@ import { SubjectPage } from './components/library/SubjectPage';
 import { Practice, type Scope } from './components/practice/Practice';
 import { ExamPage, ResultPage } from './components/exam/ExamPage';
 import { Editor } from './components/editor/Editor';
+import { NewQuestion } from './components/editor/NewQuestion';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { Button, Toaster } from './components/ui';
 
@@ -46,6 +48,7 @@ class Guard extends Component<{ children: ReactNode }, { error?: Error }> {
 export function App() {
   const { parts, query } = useRoute();
   const [files, setFiles] = useState<File[]>([]);
+  const [adding, setAdding] = useState<false | 'files' | 'write'>(false);
   const [dragging, setDragging] = useState(false);
   useTheme();
 
@@ -58,7 +61,7 @@ export function App() {
       e.preventDefault();
       setDragging(false);
       const list = [...e.dataTransfer!.files];
-      if (list.length) setFiles(list);
+      if (list.length) (setAdding(false), setFiles(list));
     };
     addEventListener('dragover', over);
     addEventListener('dragleave', leave);
@@ -69,7 +72,8 @@ export function App() {
   const pick = () => void pickFiles().then((f) => f.length && setFiles(f));
   const [page, id = ''] = parts;
   let view;
-  if (page === 'subject') view = <SubjectPage key={id} id={id} onImport={pick} />;
+  if (page === 'subject') view = <SubjectPage key={id} id={id} onAdd={() => setAdding('files')} />;
+  else if (page === 'new') view = <NewQuestion key={id} deckId={id} />;
   else if (page === 'deck') view = <DeckPage key={id} id={id} />;
   else if (page === 'edit') view = <Editor key={id} id={id} />;
   else if (page === 'exam') view = <ExamPage key={id} id={id} />;
@@ -77,13 +81,15 @@ export function App() {
   else if (page === 'settings') view = <SettingsPage />;
   else if (page === 'practice') {
     const scope: Scope = { mode: query.get('mode') === 'weak' ? 'weak' : 'due' };
-    for (const k of ['subject', 'deck', 'topic'] as const) if (query.has(k)) scope[k] = query.get(k)!;
+    for (const k of ['subject', 'deck', 'topic', 'question', 'past'] as const) if (query.has(k)) scope[k] = query.get(k)!;
     view = <Practice scope={scope} />;
-  } else view = <Home onImport={pick} onFiles={setFiles} />;
+  } else view = <Home onAdd={() => setAdding('files')} onWrite={() => setAdding('write')} onPick={pick} onFiles={setFiles} />;
 
   return (
     <>
       <Guard key={parts.join('/')}>{view}</Guard>
+      {adding === 'files' && <AddDialog onPick={pick} onWrite={() => setAdding('write')} onClose={() => setAdding(false)} />}
+      {adding === 'write' && <WriteDialog subjectId={page === 'subject' ? id : undefined} onClose={() => setAdding(false)} />}
       {files.length > 0 && <ImportDialog files={files} onClose={() => setFiles([])} />}
       {dragging && <div className="pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-2xl border-4 border-dashed border-pen bg-pen-soft/90 text-2xl font-bold text-pen">Drop to import</div>}
       <Toaster />

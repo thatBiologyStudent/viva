@@ -17,8 +17,9 @@ A deck without images may also be a bare `.json` file.
 | `version` | yes | `1` |
 | `id` | yes | Stable id without spaces or slashes, e.g. `cellbio-2026-11-03` |
 | `subject` | yes | Exactly the same in all files of a subject |
-| `title` | yes | Topic of the lecture |
-| `lecture_date` | recommended | `YYYY-MM-DD` |
+| `title` | yes | Topic of the lecture, or name of the past exam |
+| `kind` | no | `lecture` (default) or `past_exam` for a whole past exam |
+| `lecture_date` | recommended | `YYYY-MM-DD`; for a past exam the day it was held |
 | `language` | no | `en`, `de`, ... AI feedback is written in this language |
 | `sources` | no | `[{ "kind": "summary", "name": "Lecture 4.pdf" }]` |
 | `exam_profile` | no | The real exam: see below |
@@ -46,7 +47,7 @@ A deck without images may also be a bare `.json` file.
 | `points` | yes | As in the real exam |
 | `importance` | yes | 1 to 5 |
 | `importance_reason` | recommended | The evidence for it, one line |
-| `topic` | recommended | Short, and the same wording for all questions of the topic |
+| `topic` | recommended | Short, and the same wording for all questions of the topic. Leave it out in past exams where it is not obvious |
 | `source` | recommended | `{ "kind": "past_exam", "ref": "Exam 2024, question 3" }` |
 | `explanation` | recommended | Shown after answering |
 | `image` | for `image_label` | Any type may show an image: `{ "file": "images/cell.png", "alt": "...", "masks": [...] }` |

@@ -122,22 +122,36 @@ export function Switch({ checked, onChange, label, hint, disabled }: { checked: 
 export function Progress({ solid, learning, total }: { solid: number; learning: number; total: number }) {
   const pct = (n: number) => `${total ? (n / total) * 100 : 0}%`;
   return (
-    <div role="img" aria-label={`${solid} of ${total} solid, ${learning} in progress`} className="flex h-2 overflow-hidden rounded-full bg-line">
+    <div role="img" aria-label={`${solid} of ${total} known well, ${learning} being learned`} className="flex h-2 overflow-hidden rounded-full bg-line">
       <div className="bg-good" style={{ width: pct(solid) }} />
       <div className="bg-mark" style={{ width: pct(learning) }} />
     </div>
   );
 }
 
-/** How likely the exam is to ask this, drawn as highlighter strokes. */
-export function Importance({ value, reason }: { value: number; reason?: string }) {
+/** Explains the colours of `Progress`. */
+export function Legend({ solid, learning, fresh }: { solid: number; learning: number; fresh: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5" role="img" aria-label={`Importance ${value} of 5`} title={`Importance ${value} of 5${reason ? `: ${reason}` : ''}`}>
+    <p className="flex flex-wrap gap-x-4 text-sm text-muted">
+      {([['bg-good', solid, 'known well'], ['bg-mark', learning, 'learning'], ['bg-line', fresh, 'not started']] as const).map(([colour, n, text]) => (
+        <span key={text} className="inline-flex items-center gap-1.5"><span className={`size-2.5 rounded-full ${colour}`} aria-hidden />{n} {text}</span>
+      ))}
+    </p>
+  );
+}
+
+const LIKELY = ['', 'Unlikely in the exam', 'Less likely in the exam', 'Possible in the exam', 'Likely in the exam', 'Very likely in the exam'];
+
+/** How likely the exam is to ask this, drawn as highlighter strokes. */
+export function Importance({ value, reason, text }: { value: number; reason?: string; text?: boolean }) {
+  const strokes = (
+    <span className="inline-flex items-center gap-0.5" role="img" aria-label={LIKELY[value]} title={`${LIKELY[value]}${reason ? `: ${reason}` : ''}`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <span key={i} className={`h-3.5 w-1.5 -skew-x-12 rounded-[1px] ${i <= value ? 'bg-mark' : 'bg-line'}`} />
       ))}
     </span>
   );
+  return text ? <span className="inline-flex items-center gap-2">{strokes}<span aria-hidden>{LIKELY[value]}</span></span> : strokes;
 }
 
 let toastText = '';
@@ -159,9 +173,16 @@ export function Toaster() {
 }
 
 /** Text field that saves when it is left, so typing does not fight with live data. */
-export function LazyInput({ value, onSave, ...p }: { value: string; onSave: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+export function LazyInput({ value, onSave, soon, ...p }: { value: string; onSave: (v: string) => void; /** Also save when typing pauses. */ soon?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
+  const latest = useRef(onSave);
+  latest.current = onSave;
+  useEffect(() => {
+    if (!soon || text === value) return;
+    const t = setTimeout(() => latest.current(text), 700);
+    return () => clearTimeout(t);
+  }, [soon, text, value]);
   return <input {...p} className={`field ${p.className ?? ''}`} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text !== value && onSave(text)} />;
 }
 

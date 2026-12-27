@@ -83,5 +83,7 @@ export async function readDeckFile(fileName: string, data: Uint8Array): Promise<
     return failure(fileName, `deck.json is not valid JSON: ${e instanceof Error ? e.message : e}`);
   }
   const { deck, issues } = validateDeck(raw, images.keys());
+  // Every question of a past exam comes from it, whether or not the file repeats that.
+  if (deck?.kind === 'past_exam') for (const q of deck.questions) q.source ??= { kind: 'past_exam', ref: deck.title };
   return { fileName, deck, images, issues: [...issues, ...extra] };
 }

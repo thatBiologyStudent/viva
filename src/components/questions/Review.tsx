@@ -117,6 +117,18 @@ function WrittenReview({ row, attempt, autoGrade }: { row: QuestionRow; attempt:
       });
   };
 
+  // Nothing written: nothing to mark, only something to learn.
+  if (!attempt.answer.text?.trim())
+    return (
+      <section className="card space-y-4 p-4">
+        <div>
+          <h3 className="mb-1">A full answer includes</h3>
+          <ul className="list-disc space-y-1 pl-5">{points.map((k, i) => <li key={i}><Markdown inline text={k.text} /></li>)}</ul>
+        </div>
+        {isWritten(q) && q.model_answer && <div><h3 className="mb-1">Model answer</h3><Markdown text={q.model_answer} /></div>}
+      </section>
+    );
+
   return (
     <div className="space-y-5">
       {busy && <p className="flex items-center gap-2 text-muted" role="status"><LoaderCircle className="spin" size={20} aria-hidden /> Your answer is being graded. You can also mark it yourself below.</p>}

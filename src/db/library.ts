@@ -1,5 +1,5 @@
 import type { DeckFile } from '../format/read';
-import type { Deck, Question } from '../format/types';
+import type { Deck, DeckKind, Question } from '../format/types';
 import { db, type DeckRow, type QuestionRow, type Subject, type VivaDatabase } from './index';
 
 export function subjectKey(name: string): string {
@@ -38,7 +38,7 @@ export async function previewImport(file: DeckFile, target: VivaDatabase = db): 
       else out.changed++;
     }
   }
-  out.removed = old.size;
+  out.removed = [...old.values()].filter((q) => !q.own).length;
   return out;
 }
 
@@ -108,11 +108,16 @@ export async function importDeck(file: DeckFile, opts: ImportOptions = {}, targe
       };
       await target.questions.put(row);
     }
-    if (old.size) await target.questions.bulkDelete([...old.keys()]);
+    const gone = [...old.values()].filter((q) => !q.own);
+    if (gone.length) await target.questions.bulkDelete(gone.map((q) => q.id));
+    for (const q of old.values()) if (q.own && q.subjectId !== subjectId) await target.questions.update(q.id, { subjectId });
     await target.decks.put({
       id: deck.id,
       subjectId,
       title: deck.title,
+      // A file that does not say keeps what was chosen in the app.
+      kind: deck.kind ?? (await target.decks.get(deck.id))?.kind,
+      minutes: deck.exam_profile?.duration_minutes,
       lectureDate: deck.lecture_date,
       language: deck.language,
       sources: deck.sources,
@@ -131,8 +136,47 @@ export async function removeUnusedImages(target: VivaDatabase = db): Promise<voi
   if (gone.length) await target.quietly([target.mediaBlobs], () => target.mediaBlobs.bulkDelete(gone));
 }
 
-export async function saveQuestion(id: string, q: Question, target: VivaDatabase = db): Promise<void> {
-  await target.questions.update(id, { data: q, topic: q.topic?.trim() ?? '', importance: q.importance, editedAt: Date.now() });
+/** Store a picture chosen in the editor. Hashed before any transaction, as above. */
+async function savePicture(blob: Blob, target: VivaDatabase): Promise<string> {
+  const id = await sha256(blob);
+  if (!(await target.mediaBlobs.get(id))) await target.mediaBlobs.put({ id, blob, mime_type: blob.type, created_at: Date.now() });
+  return id;
+}
+
+/** `picture`: a newly chosen image; without one the question keeps the image it has. */
+export async function saveQuestion(id: string, q: Question, target: VivaDatabase = db, picture?: Blob): Promise<void> {
+  const prev = await target.questions.get(id);
+  const imageId = !q.image ? undefined : picture ? await savePicture(picture, target) : prev?.imageId;
+  await target.questions.update(id, { data: q, topic: q.topic?.trim() ?? '', importance: q.importance, imageId, editedAt: Date.now() });
+  if (prev?.imageId !== imageId) await removeUnusedImages(target);
+}
+
+/** After everything from a file, in the order they were written. */
+const OWN_ORDER = 1_000_000;
+
+export async function createQuestion(deckId: string, q: Question, picture?: Blob, target: VivaDatabase = db): Promise<string> {
+  const deck = await target.decks.get(deckId);
+  if (!deck) throw new Error('This lecture no longer exists.');
+  const data: Question = { ...q, id: `own-${crypto.randomUUID()}`, ...(deck.kind === 'past_exam' && { source: { kind: 'past_exam', ref: deck.title } }) };
+  const last = Math.max(OWN_ORDER - 1, ...(await target.questions.where('deckId').equals(deckId).toArray()).map((r) => r.order));
+  const imageId = picture && data.image ? await savePicture(picture, target) : undefined;
+  const id = `${deckId}/${data.id}`;
+  await target.questions.put({ id, deckId, subjectId: deck.subjectId, order: last + 1, type: data.type, topic: data.topic?.trim() ?? '', importance: data.importance, data, imageId, own: true });
+  return id;
+}
+
+/** An empty lecture or past exam to write questions into. A subject name that exists is reused. */
+export async function createDeck(d: { subject: string; title: string; kind: DeckKind; date?: string }, target: VivaDatabase = db): Promise<string> {
+  const id = `own-${crypto.randomUUID()}`;
+  await target.transaction('rw', [target.subjects, target.decks, target.tombstones], async () => {
+    let subjectId = matchSubject(d.subject, await target.subjects.toArray())?.id;
+    if (!subjectId) {
+      subjectId = subjectKey(d.subject);
+      await target.subjects.put({ id: subjectId, name: d.subject.trim(), aliases: [], createdAt: Date.now() });
+    }
+    await target.decks.put({ id, subjectId, title: d.title.trim(), kind: d.kind, lectureDate: d.date || undefined, importedAt: Date.now() });
+  });
+  return id;
 }
 
 export async function deleteQuestion(id: string, target: VivaDatabase = db): Promise<void> {

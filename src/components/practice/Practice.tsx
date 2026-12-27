@@ -7,6 +7,7 @@ import { go, href } from '../../route';
 import { allStates, buildQueue, requeue, weakest } from '../../services/schedule/schedule';
 import { checkAnswer, isBlank, PASS } from '../../services/scoring/score';
 import { Button, Importance, percent, plural, Progress } from '../ui';
+import { Markdown } from '../ui/Markdown';
 import { Page } from '../ui/Page';
 import { QuestionView } from '../questions/QuestionView';
 import { Review } from '../questions/Review';
@@ -15,6 +16,9 @@ export interface Scope {
   subject?: string;
   deck?: string;
   topic?: string;
+  question?: string;
+  /** Only questions from past exam files. */
+  past?: string;
   /** `due`: what the schedule says. `weak`: the weakest, whether due or not. */
   mode: 'due' | 'weak';
 }
@@ -35,6 +39,11 @@ interface Session {
 async function start(scope: Scope): Promise<Session> {
   const { sessionSize } = await getSettings();
   let rows = scope.deck ? await db.questions.where('deckId').equals(scope.deck).toArray() : scope.subject ? await db.questions.where('subjectId').equals(scope.subject).toArray() : await db.questions.toArray();
+  if (scope.past) {
+    const past = new Set((await db.decks.toArray()).filter((d) => d.kind === 'past_exam').map((d) => d.id));
+    rows = rows.filter((r) => past.has(r.deckId));
+  }
+  if (scope.question) rows = rows.filter((r) => r.id === scope.question);
   if (scope.topic !== undefined) rows = rows.filter((r) => r.topic === scope.topic);
   const ids = new Set(rows.map((r) => r.id));
   const attempts = (await db.attempts.toArray()).filter((a) => ids.has(a.questionId));
@@ -129,6 +138,7 @@ function Step({ session, back, onDone }: { session: Session; back: string[]; onD
 
   const left = new Set(session.queue).size;
   const pending = attempt?.score === null;
+  const again = attempt?.score != null && attempt.score < PASS;
   return (
     <Page
       narrow
@@ -138,6 +148,7 @@ function Step({ session, back, onDone }: { session: Session; back: string[]; onD
       footer={
         attempt ? (
           <>
+            {again && <span className="mr-auto text-sm text-muted">You will get this one again before the session ends.</span>}
             {pending && <span className="mr-auto text-sm text-muted">Not graded yet. You can do it later.</span>}
             <Button kind="primary" className="min-w-32" onClick={next}>{pending ? 'Grade later' : 'Next'}</Button>
           </>
@@ -155,7 +166,7 @@ function Step({ session, back, onDone }: { session: Session; back: string[]; onD
           <span>{TYPE_LABELS[q.type]}</span>
           {row.topic && <span>{row.topic}</span>}
           <span>{plural(q.points, 'point')}</span>
-          <Importance value={row.importance} reason={q.importance_reason} />
+          <Importance value={row.importance} reason={q.importance_reason} text />
           {repeat && <span className="font-semibold text-near">Again</span>}
         </div>
       </div>
@@ -189,11 +200,11 @@ function Summary({ session, back, again }: { session: Session; back: string[]; a
       {missed.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-2 text-lg">Missed at first</h2>
-          <p className="mb-3 text-muted">These come back soonest.</p>
+          <p className="mb-3 text-muted">You will see these again soonest.</p>
           <ul className="card divide-y divide-line">
             {missed.map((a) => (
               <li key={a.id} className="flex items-baseline justify-between gap-4 px-4 py-3">
-                <span className="line-clamp-2">{session.rows.get(a.questionId)?.data.prompt}</span>
+                <span className="line-clamp-2"><Markdown inline text={session.rows.get(a.questionId)?.data.prompt ?? ''} /></span>
                 <span className="shrink-0 text-muted">{percent(a.score!)}</span>
               </li>
             ))}

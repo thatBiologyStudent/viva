@@ -4,10 +4,11 @@ import { ChevronLeft, ChevronRight, Flag } from 'lucide-react';
 import { db, type Answer, type Attempt, type ExamDraft, type QuestionRow } from '../../db';
 import { isWritten, TYPE_LABELS } from '../../format/types';
 import { go } from '../../route';
-import { examResult, type Tally } from '../../services/exam/exam';
+import { examResult, NO_TOPIC, type Tally } from '../../services/exam/exam';
 import { currentGrader, gradePending } from '../../services/grading/grade';
 import { checkAnswer, isBlank } from '../../services/scoring/score';
 import { Button, Confirm, percent, plural } from '../ui';
+import { Markdown } from '../ui/Markdown';
 import { Page } from '../ui/Page';
 import { QuestionView } from '../questions/QuestionView';
 import { Review } from '../questions/Review';
@@ -172,7 +173,7 @@ export function ResultPage({ id }: { id: string }) {
         </div>
       )}
       <div className="mt-8 grid gap-8 sm:grid-cols-2">
-        <Bars title="By topic" list={result.byTopic} name={(k) => k} />
+        <Bars title="By topic" list={result.byTopic.length === 1 && result.byTopic[0].key === NO_TOPIC ? [] : result.byTopic} name={(k) => k} />
         <Bars title="By question type" list={result.byType} name={(k) => TYPE_LABELS[k as keyof typeof TYPE_LABELS]} />
       </div>
       <h2 className="mt-9 mb-3 text-xl">Your answers</h2>
@@ -188,7 +189,7 @@ export function ResultPage({ id }: { id: string }) {
             <li key={row.id} className="card">
               <button type="button" aria-expanded={isOpen} className="flex w-full items-baseline gap-3 px-4 py-3 text-left" onClick={() => setOpen(isOpen ? null : row.id)}>
                 <span className="font-bold">{n + 1}</span>
-                <span className="line-clamp-2 min-w-0 flex-1">{row.data.prompt}</span>
+                <span className="line-clamp-2 min-w-0 flex-1"><Markdown inline text={row.data.prompt} /></span>
                 {typo && <span className="shrink-0 rounded bg-near-soft px-2 text-sm text-near">typo?</span>}
                 <span className={`shrink-0 font-semibold ${a.score === null ? 'text-muted' : a.score >= 0.75 ? 'text-good' : a.score >= 0.5 ? 'text-near' : 'text-wrong'}`}>{a.score === null ? 'open' : `${points(a.score * item.points)} / ${points(item.points)}`}</span>
               </button>

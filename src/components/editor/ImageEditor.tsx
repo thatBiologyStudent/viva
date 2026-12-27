@@ -8,8 +8,10 @@ import { Button, Field, IconButton } from '../ui';
 const clamp = (v: number, max = 1) => Math.round(Math.min(max, Math.max(0, v)) * 10000) / 10000;
 
 /** Move markers, areas and masks by dragging. Arrow keys work too, for whatever is selected. */
-export function ImageEditor({ imageId, image, targets, onImage, onTargets }: {
+export function ImageEditor({ imageId, blob, image, targets, onImage, onTargets }: {
   imageId?: string;
+  /** A picture that is not stored yet. */
+  blob?: Blob;
   image: QuestionImage;
   targets?: LabelTarget[];
   onImage: (i: QuestionImage) => void;
@@ -70,8 +72,8 @@ export function ImageEditor({ imageId, image, targets, onImage, onTargets }: {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">Drag markers and grey covers into place. Drag the round handles to change a size.</p>
-      <ImageStage imageId={imageId} image={image} maskStyle="none" onAspect={setAspect}>
+      <p className="text-sm text-muted">{targets ? 'Drag markers and grey covers into place.' : 'Cover printed text that gives the answer away.'} Drag the round handles to change a size.</p>
+      <ImageStage imageId={imageId} blob={blob} image={image} maskStyle="none" onAspect={setAspect}>
         <div ref={layer} className="absolute inset-0">
           {targets && <Areas q={{ targets } as ImageLabel} aspect={aspect} />}
           {masks.map((m, i) => (
@@ -106,7 +108,7 @@ export function ImageEditor({ imageId, image, targets, onImage, onTargets }: {
           <Button kind="danger" onClick={() => (onImage({ ...image, masks: masks.filter((_, k) => k !== selected.index) }), setSelected(null))}><Trash2 size={18} aria-hidden /> Remove cover</Button>
         )}
       </div>
-      {targets && (
+      {targets && targets.length > 0 && (
         <Field label="Names" hint="Separate other accepted names with a semicolon. The first one is shown as the answer.">
           <div className="space-y-2">
             {targets.map((t, i) => (

@@ -11,6 +11,20 @@ export interface LineTransport {
 
 type Json = Record<string, any>;
 
+/** What to grade with. Empty means Vibe's own default. */
+export interface VibeChoice {
+  model: string;
+  thinking: string;
+}
+export interface VibeModels {
+  models: { id: string; name: string; thinking: string[] }[];
+  /** Vibe's own default. */
+  current: string;
+}
+
+const option = (options: unknown, id: string): Json | undefined => (Array.isArray(options) ? options.find((o) => o?.id === id) : undefined);
+const offers = (o: Json | undefined, value: string) => Boolean(value && o?.options?.some((x: Json) => x.value === value));
+
 export class AcpClient {
   private nextId = 1;
   private readonly pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>();
@@ -86,18 +100,43 @@ export class AcpClient {
     });
   }
 
+  /** The models this Vibe offers, as it lists them for a new session. */
+  async models(cwd: string): Promise<VibeModels> {
+    const { sessionId, configOptions } = await this.request('session/new', { cwd, mcpServers: [] });
+    this.remove(sessionId);
+    const model = option(configOptions, 'model');
+    return {
+      models: (model?.options ?? []).map((m: Json) => ({ id: m.value, name: m.name ?? m.value, thinking: m._meta?.thinking_levels ?? [] })),
+      current: model?.currentValue ?? '',
+    };
+  }
+
+  private remove(sessionId: string) {
+    const can = this.init?.agentCapabilities?.sessionCapabilities;
+    const method = can?.delete ? 'session/delete' : can?.close ? 'session/close' : null;
+    if (method && !this.closed) this.request(method, { sessionId }).catch(() => undefined);
+  }
+
   /** One prompt in a session of its own, which is removed afterwards. */
-  async ask(cwd: string, prompt: string): Promise<string> {
-    const { sessionId } = await this.request('session/new', { cwd, mcpServers: [] });
+  async ask(cwd: string, prompt: string, choice?: VibeChoice): Promise<string> {
+    const { sessionId, configOptions } = await this.request('session/new', { cwd, mcpServers: [] });
     this.texts.set(sessionId, '');
     try {
+      // For this session only. A choice this Vibe does not offer (another computer, an older version) is
+      // skipped, so its default grades. The thinking levels depend on the model, so that comes first.
+      let options = configOptions;
+      const set = async (configId: string, value: string) => {
+        if (offers(option(options, configId), value)) options = (await this.request('session/set_config_option', { sessionId, configId, value }))?.configOptions ?? options;
+      };
+      if (choice) {
+        await set('model', choice.model);
+        await set('thinking', choice.thinking);
+      }
       await this.request('session/prompt', { sessionId, prompt: [{ type: 'text', text: prompt }] }, 180_000);
       return this.texts.get(sessionId)!;
     } finally {
       this.texts.delete(sessionId);
-      const can = this.init?.agentCapabilities?.sessionCapabilities;
-      const method = can?.delete ? 'session/delete' : can?.close ? 'session/close' : null;
-      if (method && !this.closed) this.request(method, { sessionId }).catch(() => undefined);
+      this.remove(sessionId);
     }
   }
 }

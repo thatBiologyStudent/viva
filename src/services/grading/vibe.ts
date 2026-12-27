@@ -1,5 +1,5 @@
 import { isPhone, isTauriRuntime } from '../platform/http';
-import { AcpClient, type LineTransport } from './acp';
+import { AcpClient, type LineTransport, type VibeChoice, type VibeModels } from './acp';
 
 /** Vibe runs as a program next to the app, so only on a computer. */
 export const vibePossible = () => isTauriRuntime() && !isPhone();
@@ -57,14 +57,14 @@ async function launch() {
 
 /** One prompt at a time; the program is kept for a few minutes, then closed. */
 let chain: Promise<unknown> = Promise.resolve();
-export function askVibe(prompt: string): Promise<string> {
+function withVibe<T>(use: (client: AcpClient, cwd: string) => Promise<T>): Promise<T> {
   const run = chain.then(async () => {
     clearTimeout(idle);
     if (running && (await running.catch(() => null))?.client.closed !== false) running = null;
     running ??= launch();
     try {
       const { client, cwd } = await running;
-      return await client.ask(cwd, prompt);
+      return await use(client, cwd);
     } catch (e) {
       const text = e instanceof Error ? e.message : String(e);
       if (/auth|sign.?in|log.?in|api.?key|credential/i.test(text)) throw new Error('Vibe is not signed in. Run "vibe" in a terminal once and sign in.');
@@ -79,3 +79,6 @@ export function askVibe(prompt: string): Promise<string> {
   chain = run.catch(() => undefined);
   return run;
 }
+
+export const askVibe = (prompt: string, choice?: VibeChoice): Promise<string> => withVibe((client, cwd) => client.ask(cwd, prompt, choice));
+export const vibeModels = (): Promise<VibeModels> => withVibe((client, cwd) => client.models(cwd));

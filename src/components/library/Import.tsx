@@ -9,10 +9,11 @@ import { issuesForAi } from '../../format/validate';
 import { go } from '../../route';
 import { Button, Dialog, plural, Switch, toast } from '../ui';
 
-export function pickFiles(): Promise<File[]> {
+export function pickFiles(decks = true): Promise<File[]> {
   return new Promise((resolve) => {
     // No `accept`: phones grey out file types they do not know, like .viva.
-    const input = Object.assign(document.createElement('input'), { type: 'file', multiple: true });
+    const input = Object.assign(document.createElement('input'), { type: 'file', multiple: decks });
+    if (!decks) input.accept = 'image/*';
     input.style.display = 'none';
     const done = (f: File[]) => (input.remove(), resolve(f));
     input.addEventListener('change', () => done([...(input.files ?? [])]));
@@ -78,7 +79,7 @@ export function ImportDialog({ files, onClose }: { files: File[]; onClose: () =>
                   <h3 className="break-words">{deck?.title ?? fileName}</h3>
                   {deck ? (
                     <p className="text-sm text-muted">
-                      {[deck.lecture_date, ...[...kinds].map(([t, n]) => `${n} ${TYPE_LABELS[t].toLowerCase()}`)].filter(Boolean).join(', ')}
+                      {[deck.kind === 'past_exam' && 'Past exam', deck.lecture_date, ...[...kinds].map(([t, n]) => `${n} ${TYPE_LABELS[t].toLowerCase()}`)].filter(Boolean).join(', ')}
                     </p>
                   ) : (
                     <p className="text-sm text-muted">This file has {plural(errors.length, 'error')} and cannot be imported.</p>

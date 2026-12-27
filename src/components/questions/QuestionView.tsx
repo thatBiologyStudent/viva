@@ -66,7 +66,7 @@ export function QuestionView(p: QuestionViewProps) {
           aria-label="Your answer"
           className={`field text-lg disabled:opacity-100 ${p.locked ? 'field-sizing-content resize-none' : 'min-h-40'}`}
           rows={p.locked ? 2 : (q as Question).type === 'long_answer' ? 9 : 4}
-          placeholder="Write as you would in the exam."
+          placeholder={p.locked ? 'No answer' : 'Write as you would in the exam.'}
           value={p.answer.text ?? ''}
           disabled={p.locked}
           onChange={(e) => p.onChange({ ...p.answer, text: e.target.value })}

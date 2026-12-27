@@ -6,7 +6,7 @@ import { go, href } from '../../route';
 import { defaultProfile, drawExam } from '../../services/exam/exam';
 import { Button, Dialog, Field, IconButton, plural, toast } from '../ui';
 
-export function ExamPanel({ subject, questions, draft, exams }: { subject: Subject; questions: QuestionRow[]; draft?: ExamDraft; exams: ExamRow[] }) {
+export function ExamPanel({ subject, questions, draft }: { subject: Subject; questions: QuestionRow[]; draft?: ExamDraft }) {
   const [editing, setEditing] = useState(false);
   const profile = subject.profile ?? defaultProfile(questions);
   const drawable = profile.sections.map((s) => ({ ...s, have: questions.filter((q) => q.type === s.type).length }));
@@ -17,38 +17,49 @@ export function ExamPanel({ subject, questions, draft, exams }: { subject: Subje
     await db.drafts.put({ id, subjectId: subject.id, startedAt: Date.now(), durationMinutes: profile.duration_minutes, items: drawn.items, answers: {}, flagged: [], position: 0 });
     go(['exam', id]);
   };
+  const total = profile.sections.reduce((n, x) => n + x.count, 0);
+  const short = drawable.some((x) => x.have < x.count);
+  return (
+    <section className="card flex flex-col p-5">
+      <h2 className="text-xl">Mock exam</h2>
+      <p className="mt-1">{profile.duration_minutes} minutes, {plural(total, 'question')}</p>
+      <p className="mt-1 text-sm text-muted">Against the clock. You see your score and the answers at the end.</p>
+      <details className="mt-3 text-sm">
+        <summary className="font-semibold">What is in it{short && <span className="font-normal text-near"> (you have too few questions for some parts)</span>}</summary>
+        <ul className="mt-1 text-muted">
+          {drawable.map((x, i) => (
+            <li key={i}>
+              {x.count} {TYPE_LABELS[x.type].toLowerCase()}{x.points_each ? `, ${plural(x.points_each, 'point')} each` : ''}
+              {x.have < x.count && <span className="text-near"> (you have {x.have})</span>}
+            </li>
+          ))}
+        </ul>
+      </details>
+      <div className="mt-auto flex flex-wrap gap-2 pt-5">
+        {draft ? <Button kind="primary" onClick={() => go(['exam', draft.id])}>Continue exam</Button> : <Button disabled={!questions.length} onClick={() => void begin()}>Start exam</Button>}
+        <Button kind="quiet" disabled={!questions.length} onClick={() => setEditing(true)}>Change format</Button>
+      </div>
+      {editing && <ProfileDialog start={profile} onClose={() => setEditing(false)} onSave={(p) => void db.subjects.update(subject.id, { profile: p })} />}
+    </section>
+  );
+}
+
+export function PastExams({ exams }: { exams: ExamRow[] }) {
+  if (!exams.length) return null;
   return (
     <section>
-      <h2 className="mb-3 text-xl">Mock exam</h2>
-      <div className="card p-5">
-        <p className="font-semibold">{profile.duration_minutes} minutes{!subject.profile && ', based on the questions you have'}</p>
-        <ul className="mt-1 text-muted">
-          {drawable.map((s, i) => (
-            <li key={i}>
-              {s.count} {TYPE_LABELS[s.type].toLowerCase()}{s.points_each ? `, ${plural(s.points_each, 'point')} each` : ''}
-              {s.have < s.count && <span className="text-near"> (you have {s.have})</span>}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {draft ? <Button kind="primary" onClick={() => go(['exam', draft.id])}>Continue exam</Button> : <Button kind="primary" disabled={!questions.length} onClick={() => void begin()}>Start exam</Button>}
-          <Button disabled={!questions.length} onClick={() => setEditing(true)}>Change format</Button>
-        </div>
-      </div>
-      {exams.length > 0 && (
-        <ul className="card mt-3 divide-y divide-line">
-          {[...exams].sort((a, b) => b.finishedAt - a.finishedAt).map((e) => (
-            <li key={e.id}>
-              <a href={href(['result', e.id])} className="flex items-center gap-4 px-5 py-3 hover:bg-pen-soft">
-                <span className="flex-1">{new Date(e.finishedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
-                <span className="text-sm text-muted">{plural(e.items.length, 'question')}</span>
-                <ChevronRight size={18} className="text-muted" aria-hidden />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      {editing && <ProfileDialog start={profile} onClose={() => setEditing(false)} onSave={(p) => void db.subjects.update(subject.id, { profile: p })} />}
+      <h2 className="mb-3 text-xl">Your mock exam results</h2>
+      <ul className="card divide-y divide-line">
+        {[...exams].sort((a, b) => b.finishedAt - a.finishedAt).map((e) => (
+          <li key={e.id}>
+            <a href={href(['result', e.id])} className="flex items-center gap-4 px-5 py-3 hover:bg-pen-soft">
+              <span className="flex-1">{new Date(e.finishedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+              <span className="text-sm text-muted">{plural(e.items.length, 'question')}</span>
+              <ChevronRight size={18} className="text-muted" aria-hidden />
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
