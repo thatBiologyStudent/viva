@@ -3,9 +3,13 @@
 ```
 Cell biology 2026-11-03.viva   (a zip)
 ├── deck.json
-└── images/
-    └── cell.png
+├── images/
+│   └── cell.png
+└── sources/            (.md, .txt or .tex, UTF-8, up to 2 MB each)
+    └── Lecture 4.md
 ```
+
+`sources/` holds the text the questions were written from. The app uses it when the student asks why an answer is wrong. The app also opens files without it, but the script only packs them with `--no-source`.
 
 A deck without images may also be a bare `.json` file.
 

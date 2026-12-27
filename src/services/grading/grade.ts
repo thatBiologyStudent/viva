@@ -10,9 +10,9 @@ export type AiGrader = 'vibe' | 'api';
 
 export interface Asker {
   vibe: (prompt: string, choice: VibeChoice) => Promise<string>;
-  api: (settings: Settings, prompt: string) => Promise<string>;
+  api: (settings: Settings, prompt: string, structured?: boolean) => Promise<string>;
 }
-const real: Asker = { vibe: askVibe, api: (s, p) => askApi(s.api, p) };
+export const realAsker: Asker = { vibe: askVibe, api: (s, p, structured) => askApi(s.api, p, structured) };
 
 /** Which AI grades on this device now, or null for the checklist. */
 export async function currentGrader(settings?: Settings): Promise<AiGrader | null> {
@@ -24,7 +24,7 @@ export async function currentGrader(settings?: Settings): Promise<AiGrader | nul
 }
 
 /** Grade a written answer with an AI. Refuses anything the app can check by itself. */
-export async function gradeWithAi(row: QuestionRow, text: string, grader: AiGrader, language?: string, settings?: Settings, ask: Asker = real): Promise<{ score: number; grade: Grade }> {
+export async function gradeWithAi(row: QuestionRow, text: string, grader: AiGrader, language?: string, settings?: Settings, ask: Asker = realAsker): Promise<{ score: number; grade: Grade }> {
   const q = row.data;
   if (!isWritten(q)) throw new Error('This question has a definitive answer and is never sent to an AI.');
   const points = q.key_points;
@@ -51,7 +51,7 @@ export interface GradeRun {
 }
 
 /** Grade every waiting answer (from a mock exam, or left for later on the phone). */
-export function gradePending(filter: (a: Attempt) => boolean = () => true, target: VivaDatabase = db, ask: Asker = real, grader?: AiGrader): Promise<GradeRun> {
+export function gradePending(filter: (a: Attempt) => boolean = () => true, target: VivaDatabase = db, ask: Asker = realAsker, grader?: AiGrader): Promise<GradeRun> {
   const run = (grading ?? Promise.resolve()).then(async (): Promise<GradeRun> => {
     const out: GradeRun = { done: 0, failed: 0 };
     const settings = await getSettings(target);

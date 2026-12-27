@@ -122,7 +122,7 @@ export function Switch({ checked, onChange, label, hint, disabled }: { checked: 
 export function Progress({ solid, learning, total }: { solid: number; learning: number; total: number }) {
   const pct = (n: number) => `${total ? (n / total) * 100 : 0}%`;
   return (
-    <div role="img" aria-label={`${solid} of ${total} known well, ${learning} being learned`} className="flex h-2 overflow-hidden rounded-full bg-line">
+    <div role="img" aria-label={`${solid} of ${total} good enough, ${learning} not yet`} className="flex h-2 overflow-hidden rounded-full bg-line">
       <div className="bg-good" style={{ width: pct(solid) }} />
       <div className="bg-learn" style={{ width: pct(learning) }} />
     </div>
@@ -133,7 +133,7 @@ export function Progress({ solid, learning, total }: { solid: number; learning: 
 export function Legend({ solid, learning, fresh }: { solid: number; learning: number; fresh: number }) {
   return (
     <p className="flex flex-wrap gap-x-4 text-sm text-muted">
-      {([['bg-good', solid, 'known well'], ['bg-learn', learning, 'learning'], ['bg-line', fresh, 'not started']] as const).map(([colour, n, text]) => (
+      {([['bg-good', solid, 'good enough'], ['bg-learn', learning, 'not good enough yet'], ['bg-line', fresh, 'not started']] as const).map(([colour, n, text]) => (
         <span key={text} className="inline-flex items-center gap-1.5"><span className={`size-2.5 rounded-full ${colour}`} aria-hidden />{n} {text}</span>
       ))}
     </p>

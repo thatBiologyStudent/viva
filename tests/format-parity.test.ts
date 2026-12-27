@@ -35,9 +35,19 @@ print(json.dumps([[[i[0], i[1]] for i in m.Checker({"images/cell.png"}).deck(d)]
 test('a file packed by the script opens in the app', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viva-pack-'));
   const out = path.join(dir, 'x.viva');
-  await run(python, ['-B', script, 'pack', fileURLToPath(EXAMPLE), '-o', out]);
+  const folder = path.join(dir, 'deck');
+  fs.cpSync(fileURLToPath(EXAMPLE), folder, { recursive: true });
+  fs.rmSync(path.join(folder, 'sources'), { recursive: true });
+  await assert.rejects(run(python, ['-B', script, 'pack', folder, '-o', out]), /no source text/);
+  await run(python, ['-B', script, 'pack', folder, '-o', out, '--no-source']);
+  assert.deepEqual((await readDeckFile('x.viva', new Uint8Array(fs.readFileSync(out)))).sources, []);
+  fs.mkdirSync(path.join(folder, 'sources'));
+  fs.writeFileSync(path.join(folder, 'sources', 'Übung 4.md'), '# Zelle\nText');
+  fs.writeFileSync(path.join(folder, 'sources', 'slides.pdf'), '%PDF');
+  await run(python, ['-B', script, 'pack', folder, '-o', out]);
   const r = await readDeckFile('x.viva', new Uint8Array(fs.readFileSync(out)));
   assert.deepEqual(r.issues, []);
+  assert.deepEqual(r.sources, [{ name: 'Übung 4.md', text: '# Zelle\nText' }]);
   assert.equal(r.deck?.questions.length, 10);
   assert.equal(r.images.get('images/cell.png')?.type, 'image/png');
   fs.rmSync(dir, { recursive: true });

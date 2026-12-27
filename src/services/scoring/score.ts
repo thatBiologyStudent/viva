@@ -120,6 +120,3 @@ export function isBlank(q: Question, a: Answer): boolean {
   if (a.mode === 'click') return !Object.keys(a.points ?? {}).length;
   return ![a.text, ...(a.entries ?? []), ...Object.values(a.texts ?? {})].some((t) => t?.trim());
 }
-
-/** Score a question must reach to leave a practice session. */
-export const PASS = 0.75;

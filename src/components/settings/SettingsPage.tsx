@@ -35,7 +35,7 @@ export function SettingsPage() {
         <Section title="Practice">
           <div>
             <span className="mb-1 block font-semibold">Questions per session</span>
-            <Segmented label="Questions per session" value={String(s.sessionSize)} options={['10', '20', '30', '50'].map((v) => ({ value: v, label: v }))} onChange={(v) => void saveSettings({ sessionSize: Number(v) })} />
+            <Segmented label="Questions per session" value={String(s.sessionSize)} options={['0', '10', '20', '30', '50'].map((v) => ({ value: v, label: v === '0' ? 'No limit' : v }))} onChange={(v) => void saveSettings({ sessionSize: Number(v) })} />
           </div>
           <div>
             <span className="mb-1 block font-semibold">Appearance</span>

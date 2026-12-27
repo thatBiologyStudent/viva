@@ -1,11 +1,11 @@
 ---
 name: viva-deck
-description: Turn a lecture summary and past exams into a .viva question file for the Viva exam practice app (multiple choice, fill in the gaps, short and long answers, labelling images). Use when the user asks for mock exam questions, practice questions, a question deck or a .viva file, or wants to revise one, or wants a whole past exam in the app.
+description: Turn a lecture summary and past exams into a .viva question file for the Viva exam practice app (multiple choice, fill in the gaps, short and long answers, labelling images). Use when the user asks for mock exam questions, practice questions, a question deck or a .viva file, or wants to revise one or add the source text to it, or wants a whole past exam in the app.
 ---
 
 # Writing Viva decks
 
-A `.viva` file holds the practice questions for **one lecture**, or **one whole past exam**. It is a zip with `deck.json` and an `images/` folder. The user imports it into the Viva app, which asks the questions, scores them and repeats the weak ones.
+A `.viva` file holds the practice questions for **one lecture**, or **one whole past exam**. It is a zip with `deck.json`, an `images/` folder and the source text in `sources/`. The user imports it into the Viva app, which asks the questions, scores them and repeats the weak ones.
 
 Read `references/format.md` before writing `deck.json`. `example/` is a complete deck that uses every question type.
 
@@ -14,16 +14,17 @@ Read `references/format.md` before writing `deck.json`. `example/` is a complete
 1. **Collect the material.** You need the summary (or slides) and, if there are any, past exams. If the subject name or lecture date is not clear, ask. Use the subject name exactly as in the user's earlier decks, since the app groups files by it.
 2. **Read the past exams first.** Note which question types appear, how many, their points, the time allowed, how questions are phrased, and which topics keep coming back. Questions should look like the real exam. If the format is clear, add it as `exam_profile`.
 3. **Read the whole summary** and list its topics with an importance for each (see below).
-4. **Write the questions**, following the rules below.
-5. **Check coverage.** Every section of the summary should have at least one question, unless it is trivial. Important topics get several, asked in different ways.
-6. **Validate, check images, pack:**
+4. **Create the source text** in `sources/`. This is required: the app answers "Why was that wrong?" from it. Copy the user's text file, or write one from their PDF, slides or notes (see "Source text").
+5. **Write the questions**, following the rules below.
+6. **Check coverage.** Every section of the summary should have at least one question, unless it is trivial. Important topics get several, asked in different ways.
+7. **Validate, check images, pack:**
    ```
    python3 scripts/viva.py validate <folder>
    python3 scripts/viva.py preview <folder>     # image questions only
    python3 scripts/viva.py pack <folder> -o "<Subject> <date>.viva"
    ```
-   `<folder>` contains `deck.json` and `images/`. On Windows the command may be `python`. Fix every error, and the warnings too where you can.
-7. **Report briefly**: number of questions per type, a table of topics with importance and question count, and anything you left out or were unsure about.
+   `<folder>` contains `deck.json`, `images/` and `sources/`. On Windows the command may be `python`. Fix every error, and the warnings too where you can.
+8. **Report briefly**: number of questions per type, which source text is inside and whether you wrote or copied it, a table of topics with importance and question count, and anything you left out or were unsure about.
 
 Make **one file per lecture date**. If the material covers several lectures, make several files. If one summary has no dates, ask how to split it.
 
@@ -87,6 +88,32 @@ When the user wants a past exam itself in the app, make one file per exam with `
 - **Cover printed labels with `masks`**, otherwise the picture gives the answer away. Cover the text, not the structure or its pointer line.
 - Put each marker **on the structure**, or at the end of its pointer line.
 - Look at the figure, estimate positions, then run `preview` and **open the resulting pictures**. It draws the markers, clickable areas and masks. Correct the numbers and repeat until they fit. If you cannot view images, say so, so that the user checks them in the app's editor.
+
+## Source text
+
+After a question, the student can ask the app why an answer is wrong. An AI then answers from the texts in `sources/`, so they decide how good the explanation is.
+
+**Every deck needs one. If the user has no text file, create it yourself**; do not leave it out and do not ask the user to write it. What to do depends on the material:
+
+| The user gives you | Put into `sources/` |
+|---|---|
+| A summary or study guide as `.md`, `.txt` or `.tex` | That file, unchanged. Add a second one for slides only if they say more |
+| A PDF, slides, Word file, scan or photos | A `.md` file you write from it: the full text, not a shortened version |
+| Only a past exam | The official solution as text. Without one, pack with `--no-source`; the app then uses the lectures of the subject |
+| Only notes or a topic in the chat | Those notes as a `.md` file, with nothing added from memory. With no material at all, ask for some first |
+
+When you write the file:
+
+- Keep the headings, definitions, numbers, formulas and tables. Mark where things are with `## Slide 12` or `## Page 3`, and use the same names in each question's `source.ref`, so that the AI can point the student to the place.
+- For a long PDF, extract the text with a tool (`pdftotext -layout`, `pypdf`) and tidy it up instead of retyping it. Compare a few passages with the original.
+- Leave out only what teaches nothing: title slides, organisational notes, page headers.
+- Never correct or extend the content. If something looks wrong, tell the user.
+- Describe figures that matter in a sentence or two, marked as `[Figure: ...]`.
+- Use only what belongs to this lecture; for a past exam, the official solution if there is one. A past exam without a source text uses those of the lectures.
+- Keep it under about 150,000 characters if you can. The app then sends all of it, and only the passages that fit the question otherwise.
+- The text is part of the `.viva` file. If the user wants to pass the file on, mention that.
+
+To add a source text to an older deck, unzip the `.viva` file, put the text into `sources/` and pack it again. The ids stay the same, so the user keeps their progress.
 
 ## Revising a deck
 

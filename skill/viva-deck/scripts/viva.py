@@ -3,7 +3,7 @@
 
   viva.py validate <folder | deck.json | file.viva>
   viva.py preview  <folder> [-o <output folder>]
-  viva.py pack     <folder> [-o <file.viva>]
+  viva.py pack     <folder> [-o <file.viva>] [--no-source]
 """
 import argparse
 import datetime
@@ -308,12 +308,40 @@ def check(path):
 
 # --- packing ------------------------------------------------------------------------------------
 
-def pack(folder, out):
+def source_texts(folder):
+    """Names of the usable texts in sources/, with a note about each file that is not one."""
+    base, good = os.path.join(folder, "sources"), []
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        path = os.path.join(base, name)
+        if name.startswith(".") or not os.path.isfile(path):
+            continue
+        with open(path, "rb") as h:
+            data = h.read()
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            text = ""
+        if not re.search(r"\.(md|markdown|txt|tex)$", name, re.I) or not text.strip() or "\0" in text:
+            print(f"SKIPPED sources/{name}: only UTF-8 text files (.md, .txt, .tex) belong there")
+        elif len(data) > 2 * 1024 * 1024:
+            print(f"SKIPPED sources/{name}: larger than 2 MB")
+        else:
+            good.append(name)
+    return good
+
+
+NO_SOURCE = "There is no source text in sources/. The app needs it to explain why an answer is wrong. Copy the summary there as .md, .txt or .tex, or write a .md file from the PDF, slides or notes."
+
+
+def pack(folder, out, no_source=False):
     if not os.path.isdir(folder):
         fail("pack needs the folder that contains deck.json")
     deck, ok = check(folder)
     if not ok:
         fail("Fix the errors above, then pack again.")
+    texts = source_texts(folder)
+    if not texts and not no_source:
+        fail(NO_SOURCE + " Only if the user has no material to use: pack again with --no-source.")
     if not out:
         # A past exam may have no date, or share it with a lecture.
         date = deck["title"] if deck.get("kind") == "past_exam" else deck.get("lecture_date", "")
@@ -324,8 +352,10 @@ def pack(folder, out):
         z.writestr("deck.json", json.dumps(deck, ensure_ascii=False, indent=2))
         for name in used:
             z.write(os.path.join(folder, *name.split("/")), name)
+        for name in texts:
+            z.write(os.path.join(folder, "sources", name), "sources/" + name)
     os.replace(tmp, out)
-    print(f"Packed: {os.path.abspath(out)} ({os.path.getsize(out) // 1024 + 1} KB, {len(used)} images)")
+    print(f"Packed: {os.path.abspath(out)} ({os.path.getsize(out) // 1024 + 1} KB, {len(used)} images, {len(texts)} source texts)")
 
 
 # --- preview: a tiny PNG reader and painter, so no image library is needed ------------------------
@@ -522,10 +552,17 @@ def main():
     p.add_argument("command", choices=["validate", "preview", "pack"])
     p.add_argument("path")
     p.add_argument("-o", "--out")
+    p.add_argument("--no-source", action="store_true", help="pack without a source text")
     a = p.parse_args()
     if a.command == "validate":
-        sys.exit(0 if check(a.path)[1] else 1)
-    (preview if a.command == "preview" else pack)(a.path, a.out)
+        ok = check(a.path)[1]
+        if os.path.isdir(a.path) and not source_texts(a.path):
+            print("WARNING sources: " + NO_SOURCE)
+        sys.exit(0 if ok else 1)
+    if a.command == "preview":
+        preview(a.path, a.out)
+    else:
+        pack(a.path, a.out, a.no_source)
 
 
 if __name__ == "__main__":

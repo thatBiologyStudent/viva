@@ -105,7 +105,7 @@ test('answers given offline on two devices are both kept, and both agree on the 
   for (const d of [host, phone]) {
     const all = await d.attempts.toArray();
     assert.deepEqual(all.map((a) => a.id).sort(), ['on-mac', 'on-phone']);
-    states.push(questionState(5, all));
+    states.push(questionState(all));
   }
   assert.deepEqual(states[0], states[1]);
 });
@@ -129,9 +129,10 @@ test('the host passes changes on to a third device', async () => {
   const [host, phone, pc] = [await device('mac'), await device('phone'), await device('pc')];
   await pair(host, phone);
   await pair(host, pc);
-  await importDeck(file(), {}, phone);
+  await importDeck({ ...file(), sources: [{ name: 'a.md', text: 'Source' }] }, {}, phone);
   await sync(host, phone);
   await sync(host, pc);
+  assert.equal((await pc.sources.toArray())[0].files[0].text, 'Source');
   assert.equal(await pc.questions.count(), 10);
   assert.equal(await pc.mediaBlobs.count(), 1);
 });

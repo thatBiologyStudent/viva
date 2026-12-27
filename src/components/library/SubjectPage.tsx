@@ -7,6 +7,7 @@ import { go, href } from '../../route';
 import { Button, Confirm, Dialog, Field, IconButton, LazyInput, Legend, percent, plural, Progress, toast } from '../ui';
 import { Page } from '../ui/Page';
 import { ExamPanel, PastExams } from '../exam/ExamPanel';
+import { GOOD_ENOUGH } from '../../services/schedule/schedule';
 import { count, dayText, examText, todoText, useLibrary } from './stats';
 
 export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
@@ -31,7 +32,7 @@ export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
   const decks = [...lib.decks].sort((a, b) => (a.lectureDate ?? '').localeCompare(b.lectureDate ?? '') || a.title.localeCompare(b.title));
   const lectures = decks.filter((d) => !isPast.has(d.id));
   const past = decks.filter((d) => isPast.has(d.id)).reverse();
-  const todo = c.due + c.fresh;
+  const todo = c.due + c.fresh + c.check;
   const remove = () => {
     go([], undefined, true);
     void deleteSubject(id).then(() => toast(`Deleted ${s.name}`), (e) => toast(`Could not delete it: ${e instanceof Error ? e.message : e}`));
@@ -45,7 +46,7 @@ export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
             <a href={href(['deck', d.id])} className="flex items-center gap-4 px-5 py-3.5 hover:bg-raised">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{d.title}</p>
-                <p className="text-sm text-muted">{dayText(d.lectureDate)}, {plural(dc.total, 'question')}{dc.due > 0 && `, ${dc.due} to review`}</p>
+                <p className="text-sm text-muted">{dayText(d.lectureDate)}, {plural(dc.total, 'question')}{dc.due > 0 && `, ${dc.due} to repeat`}</p>
               </div>
               <div className="hidden w-32 sm:block"><Progress solid={dc.solid} learning={dc.learning} total={dc.total} /></div>
               <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
@@ -72,18 +73,25 @@ export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
           <label className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-semibold">{examText(s.examDate) ?? 'When is the exam?'}</span>
             <input type="date" className="field w-auto!" value={s.examDate ?? ''} onChange={(e) => save({ examDate: e.target.value || undefined })} />
-            {!s.examDate && <span className="text-sm text-muted">Reviews are then planned to fit before it.</span>}
+            {!s.examDate && <span className="text-sm text-muted">Repeats are then planned to fit before it.</span>}
+          </label>
+          <label className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold">Good enough at</span>
+            <select className="field w-auto!" value={s.goodEnough ?? GOOD_ENOUGH} onChange={(e) => save({ goodEnough: Number(e.target.value) })}>
+              {[50, 55, 60, 65, 70, 75, 80, 85, 90].map((v) => <option key={v} value={v}>{v} %</option>)}
+            </select>
+            <span className="text-sm text-muted">Questions you answer this well are done. You can change it at any time.</span>
           </label>
           <div className="grid gap-4 md:grid-cols-2">
             <section className="card flex flex-col p-5">
               <h2 className="text-xl">Practise</h2>
               <p className="mt-1">{todoText(c)}</p>
-              <p className="mt-1 text-sm text-muted">You see the answer after each question. What you get wrong comes back.</p>
+              <p className="mt-1 text-sm text-muted">{c.fresh ? 'First every question once, without repeats. Stop whenever you like and continue later.' : 'The worse an answer was, the sooner it comes back.'}</p>
               <div className="mt-4 mb-2"><Progress solid={c.solid} learning={c.learning} total={c.total} /></div>
               <Legend solid={c.solid} learning={c.learning} fresh={c.fresh} />
               <div className="mt-auto flex flex-wrap gap-2 pt-5">
                 <Button kind={todo ? 'primary' : 'plain'} onClick={() => go(['practice'], { subject: id })} disabled={!c.total}>{todo ? 'Practise' : 'Practise anyway'}</Button>
-                {todo > 0 && c.learning > 0 && <Button onClick={() => go(['practice'], { subject: id, mode: 'weak' })}>Only my weakest</Button>}
+                {c.learning > 0 && <Button onClick={() => go(['practice'], { subject: id, mode: 'weak' })}>Only my weakest</Button>}
               </div>
             </section>
             <ExamPanel subject={s} questions={lib.questions} draft={lib.drafts[0]} />
@@ -119,7 +127,7 @@ export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
                   <span className="min-w-0 flex-1 basis-40 font-semibold">{t || 'Without a topic'}</span>
                   <div className="w-24 sm:w-32"><Progress solid={tc.solid} learning={tc.learning} total={tc.total} /></div>
                   <span className="w-24 text-sm text-muted sm:text-right">{last === null ? 'Not started' : percent(last)}</span>
-                  <Button kind="quiet" className="ml-auto px-2! text-pen! sm:ml-0" onClick={() => go(['practice'], { subject: id, topic: t, mode: 'weak' })}>Practise</Button>
+                  <Button kind="quiet" className="ml-auto px-2! text-pen! sm:ml-0" onClick={() => go(['practice'], { subject: id, topic: t })}>Practise</Button>
                 </li>
               ))}
             </ul>

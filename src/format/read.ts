@@ -7,12 +7,30 @@ export interface DeckFile {
   deck: Deck | null;
   issues: Issue[];
   images: Map<string, Blob>;
+  /** Texts the questions were written from. */
+  sources?: SourceText[];
+}
+
+export interface SourceText {
+  name: string;
+  text: string;
 }
 
 const MAX_FILE = 200 * 1024 * 1024;
 const MAX_ENTRY = 40 * 1024 * 1024;
 const MAX_TOTAL = 400 * 1024 * 1024;
 const MAX_ENTRIES = 2000;
+const MAX_SOURCE = 2 * 1024 * 1024;
+
+/** A source text, or what is wrong with the file. */
+export function readSource(path: string, data: Uint8Array): SourceText | string {
+  const name = path.split('/').pop()!;
+  if (!/\.(md|markdown|txt|tex)$/i.test(name)) return 'Only text files work here: .md, .txt or .tex.';
+  if (data.length > MAX_SOURCE) return 'The text is larger than 2 MB.';
+  const text = strFromU8(data).replace(/^\uFEFF/, '');
+  if (text.includes('\0')) return 'This is not a plain text file.';
+  return text.trim() ? { name, text } : 'The file is empty.';
+}
 
 /** The image type from its first bytes; the file name is not trusted. */
 export function sniffImage(b: Uint8Array): string | null {
@@ -51,6 +69,7 @@ export async function readDeckFile(fileName: string, data: Uint8Array): Promise<
   if (data.length > MAX_FILE) return failure(fileName, 'The file is too large.');
   const isZip = data[0] === 0x50 && data[1] === 0x4b;
   const images = new Map<string, Blob>();
+  const sources: SourceText[] = [];
   let json: string;
   const extra: Issue[] = [];
   if (isZip) {
@@ -67,6 +86,11 @@ export async function readDeckFile(fileName: string, data: Uint8Array): Promise<
     const root = deckPath.slice(0, -'deck.json'.length);
     json = strFromU8(files[deckPath]);
     for (const n of names) {
+      if (n.startsWith(`${root}sources/`)) {
+        const s = readSource(n, files[n]);
+        if (typeof s === 'string') extra.push({ level: 'warning', code: 'source_text', where: n.slice(root.length), message: `${s} Skipped.` });
+        else sources.push(s);
+      }
       if (!n.startsWith(`${root}images/`)) continue;
       const rel = n.slice(root.length);
       const mime = sniffImage(files[n]);
@@ -85,5 +109,5 @@ export async function readDeckFile(fileName: string, data: Uint8Array): Promise<
   const { deck, issues } = validateDeck(raw, images.keys());
   // Every question of a past exam comes from it, whether or not the file repeats that.
   if (deck?.kind === 'past_exam') for (const q of deck.questions) q.source ??= { kind: 'past_exam', ref: deck.title };
-  return { fileName, deck, images, issues: [...issues, ...extra] };
+  return { fileName, deck, images, sources, issues: [...issues, ...extra] };
 }

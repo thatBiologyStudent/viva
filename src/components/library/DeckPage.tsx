@@ -9,6 +9,7 @@ import { go, href } from '../../route';
 import { Button, Confirm, Field, Importance, LazyInput, percent, plural, Switch, toast } from '../ui';
 import { Page } from '../ui/Page';
 import { estimateMinutes } from '../../services/exam/exam';
+import { Sources } from './Sources';
 import { dayText, dueText, useLibrary } from './stats';
 
 export function DeckPage({ id }: { id: string }) {
@@ -67,6 +68,7 @@ export function DeckPage({ id }: { id: string }) {
         })}
       </ul>
       <Button className="mt-4" kind={questions.length ? 'plain' : 'primary'} onClick={() => go(['new', id])}><Plus size={18} aria-hidden /> New question</Button>
+      <Sources deckId={id} />
       {/* Files bring their own title and date; an import would undo a change here. */}
       {id.startsWith('own-') && (
         <div className="mt-8 grid gap-4 sm:grid-cols-2">

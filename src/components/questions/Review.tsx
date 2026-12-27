@@ -6,6 +6,7 @@ import { currentGrader, gradeWithAi, type AiGrader } from '../../services/gradin
 import { checkAnswer, scoreMarks } from '../../services/scoring/score';
 import { Button, percent, Segmented } from '../ui';
 import { Markdown } from '../ui/Markdown';
+import { AskWhy } from './AskWhy';
 import { QuestionView } from './QuestionView';
 
 /** An answered question with its correction. Typo decisions and marks can be changed here. */
@@ -51,6 +52,7 @@ export function Review({ row, attempt, seed, autoGrade }: { row: QuestionRow; at
           {q.source.ref && `: ${q.source.ref}`}
         </p>
       )}
+      <AskWhy row={row} attempt={attempt} seed={seed} />
     </div>
   );
 }

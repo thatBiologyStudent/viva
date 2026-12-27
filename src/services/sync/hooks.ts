@@ -6,6 +6,7 @@ import type { SyncClock } from './clock';
 export const SYNC_TABLES = [
   'subjects',
   'decks',
+  'sources',
   'questions',
   'attempts',
   'exams',

@@ -24,5 +24,5 @@ print(f"Built {out} and viva-deck.zip")
 
 # The example deck, for "Try the example" in the app.
 with zipfile.ZipFile(root / "public" / "example.viva", "w", zipfile.ZIP_DEFLATED) as z:
-    for f in ("deck.json", "images/cell.png"):
+    for f in ("deck.json", "images/cell.png", "sources/Lecture 4 summary.md"):
         z.write(src / "example" / f, f)

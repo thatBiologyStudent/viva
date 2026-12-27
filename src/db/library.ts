@@ -1,6 +1,6 @@
 import type { DeckFile } from '../format/read';
 import type { Deck, DeckKind, Question } from '../format/types';
-import { db, type DeckRow, type QuestionRow, type Subject, type VivaDatabase } from './index';
+import { db, type DeckRow, type SourceText, type QuestionRow, type Subject, type VivaDatabase } from './index';
 
 export function subjectKey(name: string): string {
   return `s:${name.trim().replace(/\s+/g, ' ').toLowerCase()}`;
@@ -65,7 +65,7 @@ export async function importDeck(file: DeckFile, opts: ImportOptions = {}, targe
   }
   const now = Date.now();
   let subjectId = '';
-  await target.transaction('rw', [target.subjects, target.decks, target.questions, target.mediaBlobs, target.tombstones], async () => {
+  await target.transaction('rw', [target.subjects, target.decks, target.sources, target.questions, target.mediaBlobs, target.tombstones], async () => {
     const subjects = await target.subjects.toArray();
     const chosen = opts.subjectId ? subjects.find((s) => s.id === opts.subjectId) : matchSubject(deck.subject, subjects);
     if (chosen) {
@@ -123,9 +123,28 @@ export async function importDeck(file: DeckFile, opts: ImportOptions = {}, targe
       sources: deck.sources,
       importedAt: now,
     });
+    if (file.sources?.length) await addSources(deck.id, file.sources, target);
   });
   await removeUnusedImages(target);
   return subjectId;
+}
+
+/** Add source texts to a deck; one with the same name is replaced. */
+export async function addSources(deckId: string, files: SourceText[], target: VivaDatabase = db): Promise<void> {
+  await target.transaction('rw', [target.sources, target.tombstones], async () => {
+    const old = (await target.sources.get(deckId))?.files ?? [];
+    const next = new Map([...old, ...files].map((f) => [f.name, f]));
+    const list = [...next.values()];
+    if (JSON.stringify(list) !== JSON.stringify(old)) await target.sources.put({ id: deckId, files: list });
+  });
+}
+
+export async function removeSource(deckId: string, name: string, target: VivaDatabase = db): Promise<void> {
+  await target.transaction('rw', [target.sources, target.tombstones], async () => {
+    const files = ((await target.sources.get(deckId))?.files ?? []).filter((f) => f.name !== name);
+    if (files.length) await target.sources.put({ id: deckId, files });
+    else await target.sources.delete(deckId);
+  });
 }
 
 /** Each device tidies up for itself; another one may still need the image, so nothing is synced. */
@@ -196,9 +215,10 @@ export async function deleteQuestion(id: string, target: VivaDatabase = db): Pro
 
 export async function deleteDeck(id: string, target: VivaDatabase = db): Promise<void> {
   const ids = await target.questions.where('deckId').equals(id).primaryKeys();
-  await target.transaction('rw', [target.decks, target.questions, target.attempts, target.tombstones], async () => {
+  await target.transaction('rw', [target.decks, target.sources, target.questions, target.attempts, target.tombstones], async () => {
     await target.attempts.where('questionId').anyOf(ids).delete();
     await target.questions.bulkDelete(ids);
+    await target.sources.delete(id);
     await target.decks.delete(id);
   });
   await removeUnusedImages(target);
@@ -207,8 +227,9 @@ export async function deleteDeck(id: string, target: VivaDatabase = db): Promise
 export async function deleteSubject(id: string, target: VivaDatabase = db): Promise<void> {
   await target.transaction(
     'rw',
-    [target.subjects, target.decks, target.questions, target.attempts, target.exams, target.drafts, target.tombstones],
+    [target.subjects, target.decks, target.sources, target.questions, target.attempts, target.exams, target.drafts, target.tombstones],
     async () => {
+      await target.sources.bulkDelete(await target.decks.where('subjectId').equals(id).primaryKeys());
       for (const t of [target.attempts, target.questions, target.decks, target.exams, target.drafts]) await t.where('subjectId').equals(id).delete();
       await target.subjects.delete(id);
     }

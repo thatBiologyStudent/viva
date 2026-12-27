@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Viva",
   "mainBinaryName": "Viva",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "app.viva.practice",
   "build": {
     "frontendDist": "../dist",

@@ -11,6 +11,8 @@ export interface Subject extends SyncStamp {
   aliases: string[];
   /** YYYY-MM-DD */
   examDate?: string;
+  /** Percent from which an answer is good enough and does not come back; 70 when unset. */
+  goodEnough?: number;
   profile?: ExamProfile;
   createdAt: number;
 }
@@ -26,6 +28,18 @@ export interface DeckRow extends SyncStamp {
   language?: string;
   sources?: { kind: string; name: string }[];
   importedAt: number;
+}
+
+export interface SourceText {
+  name: string;
+  text: string;
+}
+
+/** What a deck's questions were written from. Kept apart from the deck, which is read all the time. */
+export interface SourceRow extends SyncStamp {
+  /** The deck's id. */
+  id: string;
+  files: SourceText[];
 }
 
 export interface QuestionRow extends SyncStamp {
@@ -75,6 +89,11 @@ export interface Grade {
   overridden?: boolean;
 }
 
+export interface ChatTurn {
+  by: 'me' | 'ai';
+  text: string;
+}
+
 /** One answered question. Attempts are only ever added; the schedule is worked out from them. */
 export interface Attempt extends SyncStamp {
   id: string;
@@ -86,10 +105,12 @@ export interface Attempt extends SyncStamp {
   mode: 'practice' | 'exam';
   /** Practice session or exam id. */
   sessionId: string;
-  /** Only the first attempt of a session moves the long-term schedule. */
+  /** False only for repeats within a session, which older versions had: only the first moves the long-term schedule. */
   counts: boolean;
   answer: Answer;
   grade?: Grade;
+  /** What was asked about the correction, and the replies. */
+  chat?: ChatTurn[];
 }
 
 export interface ExamItem {
@@ -134,6 +155,7 @@ export interface Settings extends SyncStamp {
   vibeModel: string;
   vibeThinking: string;
   api: { kind: 'openai' | 'anthropic'; base_url: string; model: string; api_key: string };
+  /** Questions per session; 0 means no limit. */
   sessionSize: number;
   theme: 'system' | 'light' | 'dark';
 }
@@ -144,13 +166,14 @@ export const DEFAULT_SETTINGS: Settings = {
   vibeModel: '',
   vibeThinking: '',
   api: { kind: 'openai', base_url: '', model: '', api_key: '' },
-  sessionSize: 20,
+  sessionSize: 0,
   theme: 'dark',
 };
 
 export class VivaDatabase extends Dexie {
   subjects!: Table<Subject, string>;
   decks!: Table<DeckRow, string>;
+  sources!: Table<SourceRow, string>;
   questions!: Table<QuestionRow, string>;
   attempts!: Table<Attempt, string>;
   exams!: Table<ExamRow, string>;
@@ -180,6 +203,7 @@ export class VivaDatabase extends Dexie {
       tombstones: 'key, seq',
       syncMeta: 'id',
     });
+    this.version(2).stores({ sources: 'id, seq' });
     installSyncHooks(this, {
       clock: this.clock,
       tombstones: () => this.tombstones,

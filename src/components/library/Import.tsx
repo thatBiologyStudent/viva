@@ -99,6 +99,7 @@ export function ImportDialog({ files, onClose }: { files: File[]; onClose: () =>
                   )}
                 </div>
               </div>
+              {Boolean(p.file.sources?.length) && <p className="text-sm text-muted">With source text: {p.file.sources!.map((s) => s.name).join(', ')}</p>}
               {done.has(i) && <p className="text-sm text-good">Imported.</p>}
               {failed[i] && <p className="text-sm text-wrong">Not imported: {failed[i]}</p>}
               {p.existing && !done.has(i) && (

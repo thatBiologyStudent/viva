@@ -76,8 +76,11 @@ export function QuestionView(p: QuestionViewProps) {
   );
 }
 
+/** The options as this student sees them: indexes into the deck's order. */
+export const optionOrder = (q: MultipleChoice, seed: string): number[] => (q.shuffle === false ? q.options.map((_, i) => i) : shuffled(q.options.map((_, i) => i), seed));
+
 function Choices({ q, answer, onChange, locked, checked, seed }: QuestionViewProps & { q: MultipleChoice }) {
-  const order = useMemo(() => (q.shuffle === false ? q.options.map((_, i) => i) : shuffled(q.options.map((_, i) => i), seed)), [q, seed]);
+  const order = useMemo(() => optionOrder(q, seed), [q, seed]);
   const many = q.options.filter((o) => o.correct).length > 1;
   const picked = answer.choices ?? [];
   const toggle = (i: number) => onChange({ ...answer, choices: many ? (picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i]) : [i] });

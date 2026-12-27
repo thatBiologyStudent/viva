@@ -2,7 +2,7 @@
 
 # Viva
 
-Practise with questions in the format of your exam. Your AI writes them from your lecture summaries and past exams; the app asks them, checks your answers and brings the weak ones back until the exam.
+Practise with questions in the format of your exam. Your AI writes them from your lecture summaries and past exams; the app asks them, checks your answers and brings the weak ones back until they are good enough.
 
 For Mac, Windows and Android, with sync over your own Wi-Fi. No account, no cloud.
 
@@ -44,11 +44,24 @@ Written answers are marked point by point. You can change every mark. Who grades
 
 Answers given offline or on the phone can be graded later.
 
+After any question you can **ask why**: why an option was wrong, or why you lost a point. The AI (Vibe or your provider) answers from the source text of the lecture, which comes with the file or is added on the lecture page as .md, .txt or .tex. The whole text is sent if the request stays below 64k tokens, otherwise the passages that fit the question. Nothing is sent before you ask.
+
 ## Practice and mock exams
 
-A question below 75 % comes back in the same session. Across days, the FSRS algorithm plans the reviews. Set the exam date of a subject and reviews are fitted in before it, important questions first.
+Practice first goes through every question once, without a limit and without repeats. Stop at any time and continue later. Questions you add later get their first run before the repeats go on.
 
-A mock exam is timed and has the format of the real one. It draws from everything in the subject, past exams included. A past exam file can also be taken as it was, in full. Both count towards your reviews.
+After that, only answers that were not good enough come back. Each subject has its own "Good enough at", 70 % to begin with:
+
+| Score compared with that goal | Comes back |
+|---|---|
+| Less than a third of it | after 2 days |
+| One to two thirds | after 4 days |
+| More, but not reached | after 7 days |
+| Reached | done; once more in the last week before the exam |
+
+Every further miss in a row doubles the wait, up to 28 days. Set the exam date and the waits are shortened to fit in before it.
+
+A mock exam is timed and has the format of the real one. It draws from everything in the subject, past exams included. A past exam file can also be taken as it was, in full. Both count as answers here too.
 
 ## Sync
 

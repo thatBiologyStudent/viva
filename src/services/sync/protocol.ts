@@ -12,7 +12,7 @@ import {
 
 export const PROTOCOL_VERSION = 1;
 /** Bump together with the Dexie schema when synced row shapes change incompatibly. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export interface WireRequest {
   method: string;

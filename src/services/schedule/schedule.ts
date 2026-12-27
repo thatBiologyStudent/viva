@@ -1,4 +1,3 @@
-import { createEmptyCard, fsrs, Rating, type Card, type Grade as FsrsGrade } from 'ts-fsrs';
 import type { Attempt, QuestionRow } from '../../db';
 
 export const DAY = 86_400_000;
@@ -22,64 +21,71 @@ function addDays(t: number, n: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime();
 }
 
-function rating(score: number): FsrsGrade {
-  if (score < 0.5) return Rating.Again;
-  if (score < 0.75) return Rating.Hard;
-  return score < 0.95 ? Rating.Good : Rating.Easy;
-}
+/** Percent that counts as good enough in a subject that has no goal of its own. */
+export const GOOD_ENOUGH = 70;
+/** Days before the exam in which good enough questions are offered once more. */
+const FINAL_DAYS = 7;
+const LONGEST_WAIT = 28;
 
-/** Share of answers you should still know when a question comes back: 82 % to 94 %. */
-const recallTarget = (importance: number) => 0.79 + 0.03 * Math.min(5, Math.max(1, importance));
-
-const engines = new Map<number, ReturnType<typeof fsrs>>();
-function engine(importance: number) {
-  let e = engines.get(importance);
-  if (!e) engines.set(importance, (e = fsrs({ request_retention: recallTarget(importance), enable_fuzz: false, enable_short_term: false })));
-  return e;
+/** What a subject asks for. */
+export interface Goal {
+  /** Percent; reached means done. */
+  goodEnough?: number;
+  /** YYYY-MM-DD */
+  examDate?: string;
 }
 
 export interface QuestionState {
-  /** `new`: never answered. */
+  /** `new`: never answered. `solid`: good enough. `learning`: below that, or still to be graded. */
   status: 'new' | 'learning' | 'solid';
-  /** Start of the day it should come back; null when new. */
+  /** Start of the day it should come back; null when it should not. */
   due: number | null;
+  /** How far the last answer was from good enough: 0 (reached) to 1 (nothing right). */
+  gap: number;
   lastScore: number | null;
   lastAt: number | null;
   attempts: number;
 }
 
-export const NEW_STATE: QuestionState = { status: 'new', due: null, lastScore: null, lastAt: null, attempts: 0 };
+export const NEW_STATE: QuestionState = { status: 'new', due: null, gap: 0, lastScore: null, lastAt: null, attempts: 0 };
+
+/** The more was wrong, the sooner it returns. */
+const firstWait = (gap: number) => (gap > 2 / 3 ? 2 : gap > 1 / 3 ? 4 : 7);
 
 /**
  * Work out the schedule from the answers alone, in the order they were given. Two devices that
  * hold the same answers therefore always agree, whatever order the answers arrived in.
  */
-export function questionState(importance: number, attempts: Attempt[], examDate?: string, now = Date.now()): QuestionState {
-  const graded = attempts.filter((a) => a.score !== null).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-  if (graded.length === 0) return { ...NEW_STATE, attempts: attempts.length };
-  const f = engine(importance);
-  let card: Card | null = null;
-  let lastCounted = 0;
-  for (const a of graded) {
-    if (!a.counts) continue;
-    card ??= createEmptyCard(new Date(a.at));
-    card = f.next(card, new Date(a.at), rating(a.score!)).card;
-    lastCounted = a.at;
-  }
-  const last = graded[graded.length - 1];
-  let due = startOfDay(card ? card.due.getTime() : last.at);
+export function questionState(attempts: Attempt[], goal: Goal = {}, now = Date.now()): QuestionState {
+  if (attempts.length === 0) return NEW_STATE;
+  const target = goal.goodEnough ?? GOOD_ENOUGH;
+  // Whole percent, as shown on screen: what reads "70 %" reaches 70 %.
+  const gapOf = (a: Attempt) => Math.max(0, 1 - Math.round(a.score! * 100) / target);
+  const sorted = [...attempts].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+  const counted = sorted.filter((a) => a.counts);
+  const graded = counted.filter((a) => a.score !== null);
+  // Without a grade nothing is known about it: treat it as quite wrong, so it is not lost.
+  const last = graded[graded.length - 1] ?? sorted[sorted.length - 1];
+  const from = (counted[counted.length - 1] ?? last).at;
+  const gap = last.score === null ? 0.5 : gapOf(last);
+  const base = { gap, lastScore: last.score, lastAt: sorted[sorted.length - 1].at, attempts: attempts.length };
 
-  const exam = examTime(examDate);
-  if (exam !== null && lastCounted && exam > startOfDay(now)) {
-    const left = dayGap(lastCounted, exam);
-    // Never wait longer than half the time that was left, so it comes back before the exam.
-    if (left > 0) due = Math.min(due, addDays(lastCounted, Math.max(1, Math.ceil(left / 2))));
-    // Important questions are seen once more in the last two days.
-    const finalWindow = addDays(exam, -2);
-    if (importance >= 4 && lastCounted < finalWindow) due = Math.min(due, finalWindow);
+  const exam = examTime(goal.examDate);
+  const ahead = exam !== null && exam >= startOfDay(now) ? exam : null;
+  if (gap === 0) {
+    const final = ahead === null ? null : addDays(ahead, -FINAL_DAYS);
+    return { ...base, status: 'solid', due: final !== null && from < final ? final : null };
   }
-  const solid = (card?.stability ?? 0) >= 7 && last.score! >= 0.75;
-  return { status: solid ? 'solid' : 'learning', due, lastScore: last.score, lastAt: last.at, attempts: attempts.length };
+  // Every further miss in a row doubles the wait, so a hard question cannot block the others.
+  let misses = 0;
+  while (misses < graded.length && gapOf(graded[graded.length - 1 - misses]) > 0) misses++;
+  let wait = Math.min(LONGEST_WAIT, firstWait(gap) * 2 ** Math.max(0, misses - 1));
+  if (ahead !== null) {
+    // At most half of the time that was left, so it comes back before the exam.
+    const left = dayGap(from, ahead);
+    if (left > 0) wait = Math.min(wait, Math.ceil(left / 2));
+  }
+  return { ...base, status: 'learning', due: addDays(from, wait) };
 }
 
 export function groupAttempts(attempts: Attempt[]): Map<string, Attempt[]> {
@@ -92,40 +98,37 @@ export function groupAttempts(attempts: Attempt[]): Map<string, Attempt[]> {
   return out;
 }
 
-export function allStates(questions: QuestionRow[], attempts: Attempt[], examDates: Map<string, string | undefined>, now = Date.now()) {
+export function allStates(questions: QuestionRow[], attempts: Attempt[], goals: Map<string, Goal>, now = Date.now()) {
   const groups = groupAttempts(attempts);
-  return new Map(questions.map((q) => [q.id, questionState(q.importance, groups.get(q.id) ?? [], examDates.get(q.subjectId), now)]));
+  return new Map(questions.map((q) => [q.id, questionState(groups.get(q.id) ?? [], goals.get(q.subjectId), now)]));
 }
 
 export const isDue = (s: QuestionState | undefined, now = Date.now()) => s?.due != null && s.due <= now;
 
-const fromExam = (q: QuestionRow) => (q.data.source?.kind === 'past_exam' ? 0.5 : 0);
+const likely = (q: QuestionRow) => q.importance + (q.data.source?.kind === 'past_exam' ? 0.5 : 0);
+const byLikely = (a: QuestionRow, b: QuestionRow) => likely(b) - likely(a) || (a.deckId < b.deckId ? -1 : a.deckId > b.deckId ? 1 : a.order - b.order);
 
-/** Due questions first, then new ones; within both, likely exam questions first. */
+/**
+ * First everything never answered, then what was wrong and has waited long enough, the worst first,
+ * and last, close to the exam, what was good enough. `size` 0 means no limit.
+ */
 export function buildQueue(questions: QuestionRow[], states: Map<string, QuestionState>, size: number, now = Date.now()): QuestionRow[] {
-  const due = questions
-    .filter((q) => isDue(states.get(q.id), now))
-    .map((q) => ({ q, rank: q.importance + fromExam(q) + Math.min(3, dayGap(states.get(q.id)!.due!, now)) + (states.get(q.id)!.lastScore! < 0.75 ? 1 : 0) }))
-    .sort((a, b) => b.rank - a.rank || a.q.order - b.q.order);
-  const fresh = questions
-    .filter((q) => (states.get(q.id) ?? NEW_STATE).status === 'new')
-    .sort((a, b) => b.importance + fromExam(b) - (a.importance + fromExam(a)) || (a.deckId < b.deckId ? -1 : a.deckId > b.deckId ? 1 : a.order - b.order));
-  // Always leave some room for new material, even with many reviews waiting.
-  const room = Math.min(fresh.length, Math.max(size - due.length, Math.floor(size / 4)));
-  return [...due.slice(0, size - room).map((d) => d.q), ...fresh.slice(0, room)];
+  const state = (q: QuestionRow) => states.get(q.id) ?? NEW_STATE;
+  const fresh = questions.filter((q) => state(q).status === 'new').sort(byLikely);
+  const due = (status: QuestionState['status']) => questions.filter((q) => state(q).status === status && isDue(state(q), now));
+  // Each earlier try lowers it, so a few hard questions cannot crowd out those asked only once.
+  const urgency = (q: QuestionRow) => 5 * state(q).gap + likely(q) - 2 * state(q).attempts;
+  const wrong = due('learning').sort((a, b) => urgency(b) - urgency(a) || byLikely(a, b));
+  const queue = [...fresh, ...wrong, ...due('solid').sort(byLikely)];
+  return size ? queue.slice(0, size) : queue;
 }
 
-/** Extra practice when nothing is due: the weakest and oldest first. */
-export function weakest(questions: QuestionRow[], states: Map<string, QuestionState>, size: number): QuestionRow[] {
-  const value = (q: QuestionRow) => {
-    const s = states.get(q.id) ?? NEW_STATE;
-    return (s.lastScore ?? 0) - q.importance / 10 + (s.status === 'solid' ? 0.5 : 0);
-  };
-  return [...questions].sort((a, b) => value(a) - value(b) || (states.get(a.id)?.lastAt ?? 0) - (states.get(b.id)?.lastAt ?? 0)).slice(0, size);
-}
-
-/** Put a missed question back into the running session, 5 to 8 questions later. */
-export function requeue(rest: string[], id: string, random = Math.random): string[] {
-  const at = Math.min(rest.length, 5 + Math.floor(random() * 4));
-  return [...rest.slice(0, at), id, ...rest.slice(at)];
+/** Extra practice, whether it is time or not: not seen today first, then the furthest from good enough. */
+export function weakest(questions: QuestionRow[], states: Map<string, QuestionState>, size: number, now = Date.now()): QuestionRow[] {
+  const state = (q: QuestionRow) => states.get(q.id) ?? NEW_STATE;
+  const weak = questions.filter((q) => state(q).status === 'learning');
+  const today = startOfDay(now);
+  const seen = (q: QuestionRow) => Number((state(q).lastAt ?? 0) >= today);
+  const list = (weak.length ? weak : [...questions]).sort((a, b) => seen(a) - seen(b) || state(b).gap - state(a).gap || (state(a).lastScore ?? 0) - (state(b).lastScore ?? 0) || byLikely(a, b));
+  return size ? list.slice(0, size) : list;
 }

@@ -9,7 +9,7 @@ export function Home({ onAdd, onPick, onWrite, onFiles }: { onAdd: () => void; o
   const lib = useLibrary();
   const rows = lib && bySoonestExam(lib.subjects).map((s) => ({ s, c: count(lib.questions.filter((q) => q.subjectId === s.id), lib.states) }));
   // One amber button: the subject with work to do whose exam comes first.
-  const first = rows?.find(({ c }) => c.due || c.fresh)?.s.id;
+  const first = rows?.find(({ c }) => c.due || c.fresh || c.check)?.s.id;
   const example = async () => onFiles([new File([await (await fetch('/example.viva')).blob()], 'example.viva')]);
 
   return (
@@ -44,7 +44,7 @@ export function Home({ onAdd, onPick, onWrite, onFiles }: { onAdd: () => void; o
               <Legend solid={c.solid} learning={c.learning} fresh={c.fresh} />
             </a>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button kind={s.id === first ? 'primary' : 'plain'} disabled={!c.total} onClick={() => go(['practice'], { subject: s.id })}>{c.due || c.fresh ? 'Practise' : 'Practise anyway'}</Button>
+              <Button kind={s.id === first ? 'primary' : 'plain'} disabled={!c.total} onClick={() => go(['practice'], { subject: s.id })}>{c.due || c.fresh || c.check ? 'Practise' : 'Practise anyway'}</Button>
               <Button onClick={() => go(['subject', s.id])}>Open</Button>
             </div>
           </li>
