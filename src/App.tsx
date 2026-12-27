@@ -1,0 +1,92 @@
+import { Component, useEffect, useState, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { getSettings } from './db';
+import { useRoute } from './route';
+import { DeckPage } from './components/library/DeckPage';
+import { Home } from './components/library/Home';
+import { ImportDialog, pickFiles } from './components/library/Import';
+import { SubjectPage } from './components/library/SubjectPage';
+import { Practice, type Scope } from './components/practice/Practice';
+import { ExamPage, ResultPage } from './components/exam/ExamPage';
+import { Editor } from './components/editor/Editor';
+import { SettingsPage } from './components/settings/SettingsPage';
+import { Button, Toaster } from './components/ui';
+
+function useTheme() {
+  const theme = useLiveQuery(() => getSettings().then((s) => s.theme), []);
+  useEffect(() => {
+    if (!theme) return;
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => (document.documentElement.dataset.theme = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme);
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+}
+
+/** A mistake in one screen must not leave an empty window. Moving to another screen clears it. */
+class Guard extends Component<{ children: ReactNode }, { error?: Error }> {
+  state: { error?: Error } = {};
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <main className="mx-auto max-w-xl space-y-4 p-6 pt-16">
+        <h1 className="text-2xl">This screen has a problem</h1>
+        <p>Your questions and answers are saved.</p>
+        <p className="text-sm break-words text-muted">{this.state.error.message}</p>
+        <Button kind="primary" onClick={() => { location.hash = '#/'; location.reload(); }}>Back to the start</Button>
+      </main>
+    );
+  }
+}
+
+export function App() {
+  const { parts, query } = useRoute();
+  const [files, setFiles] = useState<File[]>([]);
+  const [dragging, setDragging] = useState(false);
+  useTheme();
+
+  useEffect(() => {
+    const has = (e: DragEvent) => e.dataTransfer?.types.includes('Files');
+    const over = (e: DragEvent) => has(e) && (e.preventDefault(), setDragging(true));
+    const leave = (e: DragEvent) => !e.relatedTarget && setDragging(false);
+    const drop = (e: DragEvent) => {
+      if (!has(e)) return;
+      e.preventDefault();
+      setDragging(false);
+      const list = [...e.dataTransfer!.files];
+      if (list.length) setFiles(list);
+    };
+    addEventListener('dragover', over);
+    addEventListener('dragleave', leave);
+    addEventListener('drop', drop);
+    return () => (removeEventListener('dragover', over), removeEventListener('dragleave', leave), removeEventListener('drop', drop));
+  }, []);
+
+  const pick = () => void pickFiles().then((f) => f.length && setFiles(f));
+  const [page, id = ''] = parts;
+  let view;
+  if (page === 'subject') view = <SubjectPage key={id} id={id} onImport={pick} />;
+  else if (page === 'deck') view = <DeckPage key={id} id={id} />;
+  else if (page === 'edit') view = <Editor key={id} id={id} />;
+  else if (page === 'exam') view = <ExamPage key={id} id={id} />;
+  else if (page === 'result') view = <ResultPage key={id} id={id} />;
+  else if (page === 'settings') view = <SettingsPage />;
+  else if (page === 'practice') {
+    const scope: Scope = { mode: query.get('mode') === 'weak' ? 'weak' : 'due' };
+    for (const k of ['subject', 'deck', 'topic'] as const) if (query.has(k)) scope[k] = query.get(k)!;
+    view = <Practice scope={scope} />;
+  } else view = <Home onImport={pick} onFiles={setFiles} />;
+
+  return (
+    <>
+      <Guard key={parts.join('/')}>{view}</Guard>
+      {files.length > 0 && <ImportDialog files={files} onClose={() => setFiles([])} />}
+      {dragging && <div className="pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-2xl border-4 border-dashed border-pen bg-pen-soft/90 text-2xl font-bold text-pen">Drop to import</div>}
+      <Toaster />
+    </>
+  );
+}

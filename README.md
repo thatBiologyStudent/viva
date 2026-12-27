@@ -1,0 +1,65 @@
+# Viva
+
+Practise with questions in the format of your exam. Your AI writes them from your lecture summaries and past exams; the app asks them, checks your answers and brings the weak ones back until the exam.
+
+For Mac, Windows and Android, with sync over your own Wi-Fi. No account, no cloud.
+
+## How it works
+
+1. **Give your AI the skill.** In the app: Settings, "Save viva-deck.skill". Install it in Claude, or any tool that reads Claude skills. If the tool wants a `.zip`, rename the file.
+2. **Ask for questions**, for example: "Write a question file for the lecture of 3 November from this summary. The past exams are attached." You get one `.viva` file per lecture.
+3. **Import** the files by dropping them on the window. They are grouped by subject. If a file has errors, "Copy problems for the AI" gives you a text to paste back.
+
+Importing a corrected file again updates its questions and keeps your progress.
+
+## Questions and scoring
+
+| Type | Checked by |
+|---|---|
+| Multiple choice, one or several right | the app |
+| Fill in the gaps, with or without a word bank | the app |
+| Label an image: type names, pick them, or click the spot | the app |
+| Short answer with a definitive answer: a term, a number, a list | the app |
+| Short or long answer in your own words | an AI, or you with a checklist |
+
+An AI is never asked about anything with a definitive answer. Capitals, accents and umlaut spellings do not matter. For a near miss the app asks whether it was a typo.
+
+Written answers are marked point by point. You can change every mark. Who grades is set in Settings:
+
+- **Mistral Vibe** on a computer where `vibe-acp` is installed and signed in
+- **Any OpenAI-compatible provider**, including local ones such as Ollama, or **Claude**
+- **You**, with the list of key points
+
+Answers given offline or on the phone can be graded later.
+
+## Practice and mock exams
+
+A question below 75 % comes back in the same session. Across days, the FSRS algorithm plans the reviews. Set the exam date of a subject and reviews are fitted in before it, important questions first.
+
+A mock exam is timed and has the format of the real one. It counts towards your reviews.
+
+## Sync
+
+1. On the main computer: Settings, Sync, "This is the main device", then "Add a device".
+2. On the other device: Settings, Sync, "Connect to the main device", and enter the code.
+
+Both must be on the same network with the app open on the main device. Answers from all devices are merged. If the same question was edited on two devices, the newer edit wins.
+
+## Building
+
+| For | On | Command |
+|---|---|---|
+| Mac | Mac | `scripts/build-mac.command` |
+| Windows and Android | Windows | `powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1` |
+
+Results are in `release/`. What each script needs is listed at its top. The Android signing key is made once, in `%USERPROFILE%\.viva-signing`: back it up.
+
+For development: `bun install`, `bun run dev`, `bun run test`, `bun run lint`.
+
+- `src/format`: the file format and its validator. `skill/viva-deck/references/format.md` describes it.
+- `skill/viva-deck`: the skill. `bun run skill` packs it.
+- `src/services`: scoring, schedule, grading, exam and sync, without interface code.
+
+## License
+
+GPL-3.0-or-later. The sync code comes from Mezzanine.

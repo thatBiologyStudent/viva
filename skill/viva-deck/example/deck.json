@@ -1,0 +1,194 @@
+{
+  "format": "viva",
+  "version": 1,
+  "id": "example-cellbio-2026-11-03",
+  "subject": "Cell Biology (example)",
+  "title": "Organelles and membrane transport",
+  "lecture_date": "2026-11-03",
+  "language": "en",
+  "sources": [
+    { "kind": "summary", "name": "Lecture 4 summary" },
+    { "kind": "past_exam", "name": "Example exam" }
+  ],
+  "exam_profile": {
+    "duration_minutes": 30,
+    "sections": [
+      { "type": "multiple_choice", "count": 2, "points_each": 1 },
+      { "type": "fill_gaps", "count": 1, "points_each": 3 },
+      { "type": "image_label", "count": 1, "points_each": 4 },
+      { "type": "short_answer", "count": 3, "points_each": 2 },
+      { "type": "long_answer", "count": 1, "points_each": 6 }
+    ]
+  },
+  "questions": [
+    {
+      "id": "krebs-site",
+      "type": "multiple_choice",
+      "prompt": "Where in a eukaryotic cell does the citric acid cycle take place?",
+      "topic": "Mitochondria",
+      "points": 1,
+      "importance": 5,
+      "importance_reason": "Example exam, question 1; explained at length in the summary",
+      "source": { "kind": "past_exam", "ref": "Example exam, question 1" },
+      "options": [
+        { "text": "In the cytosol", "why": "Glycolysis takes place in the cytosol." },
+        { "text": "In the mitochondrial matrix", "correct": true, "why": "The enzymes of the cycle are found in the matrix." },
+        { "text": "In the intermembrane space", "why": "Protons collect here during electron transport." },
+        { "text": "In the smooth endoplasmic reticulum", "why": "This makes lipids and stores calcium." }
+      ],
+      "explanation": "The enzymes of the cycle are dissolved in the **matrix**; only succinate dehydrogenase sits in the inner membrane."
+    },
+    {
+      "id": "active-transport",
+      "type": "multiple_choice",
+      "prompt": "Which of these processes need energy from the cell?",
+      "topic": "Membrane transport",
+      "points": 1,
+      "importance": 4,
+      "importance_reason": "Main concept of the lecture",
+      "source": { "kind": "summary", "ref": "Section 3" },
+      "options": [
+        { "text": "The sodium-potassium pump", "correct": true, "why": "It uses ATP directly." },
+        { "text": "Osmosis", "why": "Water follows its gradient passively." },
+        { "text": "Endocytosis", "correct": true, "why": "Moving the membrane needs ATP." },
+        { "text": "Facilitated diffusion", "why": "It needs a protein but follows the gradient." }
+      ],
+      "explanation": "Transport against a gradient and vesicle transport need energy. Every kind of diffusion is passive."
+    },
+    {
+      "id": "osmosis-gaps",
+      "type": "fill_gaps",
+      "prompt": "Complete the text about osmosis.",
+      "topic": "Membrane transport",
+      "points": 3,
+      "importance": 4,
+      "importance_reason": "Definition with its own section",
+      "source": { "kind": "summary", "ref": "Section 3.1" },
+      "text": "A red blood cell in a {{1}} solution takes up water and may burst. In a {{2}} solution it shrinks. Saline that matches blood contains {{3}} % NaCl.",
+      "gaps": [
+        { "id": "1", "accepted": ["hypotonic"] },
+        { "id": "2", "accepted": ["hypertonic"] },
+        { "id": "3", "numeric": { "value": 0.9, "tolerance": 0.05, "unit": "%" } }
+      ],
+      "explanation": "Water moves towards the higher concentration of solutes. *Hypo* means less, *hyper* more, compared with the cell."
+    },
+    {
+      "id": "transport-bank",
+      "type": "fill_gaps",
+      "prompt": "Choose the right words.",
+      "topic": "Membrane transport",
+      "points": 2,
+      "importance": 2,
+      "importance_reason": "Mentioned briefly",
+      "source": { "kind": "summary", "ref": "Section 3.2" },
+      "text": "Ions cross the membrane through {{channel}}, while water mostly uses {{aqua}}.",
+      "gaps": [
+        { "id": "channel", "accepted": ["ion channels", "channels"] },
+        { "id": "aqua", "accepted": ["aquaporins", "aquaporin"] }
+      ],
+      "word_bank": true,
+      "distractors": ["ribosomes", "vesicles"],
+      "explanation": "Both are transport proteins that let substances follow their gradient."
+    },
+    {
+      "id": "cell-parts",
+      "type": "image_label",
+      "prompt": "Name the marked parts of the cell.",
+      "topic": "Organelles",
+      "points": 4,
+      "importance": 5,
+      "importance_reason": "Example exam, question 2; figure in the summary",
+      "source": { "kind": "past_exam", "ref": "Example exam, question 2" },
+      "image": {
+        "file": "images/cell.png",
+        "alt": "Drawing of an animal cell",
+        "masks": [
+          { "x": 0.17, "y": 0.02, "w": 0.13, "h": 0.05 },
+          { "x": 0.80, "y": 0.17, "w": 0.18, "h": 0.05 },
+          { "x": 0.816, "y": 0.625, "w": 0.184, "h": 0.05 },
+          { "x": 0.076, "y": 0.918, "w": 0.13, "h": 0.05 }
+        ]
+      },
+      "modes": ["word_bank", "click", "type"],
+      "targets": [
+        { "id": "nucleolus", "x": 0.4, "y": 0.525, "accepted": ["nucleolus"], "radius": 0.04 },
+        { "id": "mitochondrion", "x": 0.6, "y": 0.325, "accepted": ["mitochondrion", "mitochondria"], "radius": 0.08 },
+        { "id": "golgi", "x": 0.6, "y": 0.65, "accepted": ["Golgi apparatus", "Golgi", "Golgi body"], "polygon": [[0.52, 0.56], [0.68, 0.56], [0.68, 0.73], [0.52, 0.73]] },
+        { "id": "lysosome", "x": 0.2417, "y": 0.7375, "accepted": ["lysosome", "lysosomes"], "radius": 0.045 }
+      ],
+      "distractors": ["ribosome", "peroxisome"],
+      "explanation": "The nucleolus makes ribosomal subunits, mitochondria supply ATP, the Golgi apparatus sorts proteins and lysosomes digest."
+    },
+    {
+      "id": "ribosome-term",
+      "type": "short_answer",
+      "prompt": "Which structure translates mRNA into protein?",
+      "topic": "Organelles",
+      "points": 1,
+      "importance": 4,
+      "importance_reason": "Main concept of the lecture",
+      "source": { "kind": "summary", "ref": "Section 2" },
+      "accepted": ["ribosome", "ribosomes"],
+      "explanation": "Ribosomes read the mRNA codon by codon and join the amino acids."
+    },
+    {
+      "id": "pump-ratio",
+      "type": "short_answer",
+      "prompt": "How many sodium ions does the $\\mathrm{Na^+/K^+}$-ATPase move out of the cell for each ATP?",
+      "topic": "Membrane transport",
+      "points": 1,
+      "importance": 3,
+      "importance_reason": "Explained in one paragraph",
+      "source": { "kind": "summary", "ref": "Section 3.3" },
+      "numeric": { "value": 3 },
+      "explanation": "Three $\\mathrm{Na^+}$ leave and two $\\mathrm{K^+}$ enter, so the inside becomes more negative."
+    },
+    {
+      "id": "double-membrane",
+      "type": "short_answer",
+      "prompt": "Name two organelles that are surrounded by a double membrane.",
+      "topic": "Organelles",
+      "points": 2,
+      "importance": 3,
+      "importance_reason": "One table in the summary",
+      "source": { "kind": "summary", "ref": "Table 1" },
+      "list": { "required": 2, "items": [["nucleus", "cell nucleus"], ["mitochondrion", "mitochondria"], ["chloroplast", "chloroplasts", "plastids"]] },
+      "explanation": "The nucleus, mitochondria and chloroplasts have two membranes."
+    },
+    {
+      "id": "surface-volume",
+      "type": "short_answer",
+      "prompt": "Why are cells small? Answer in one or two sentences.",
+      "topic": "Cell size",
+      "points": 2,
+      "importance": 2,
+      "importance_reason": "Mentioned briefly",
+      "source": { "kind": "summary", "ref": "Section 1" },
+      "model_answer": "Volume grows faster than surface area. A large cell would have too little membrane to supply its volume with nutrients and to remove waste.",
+      "key_points": [
+        { "text": "When a cell grows, its volume increases faster than its surface", "points": 1 },
+        { "text": "The surface limits the exchange of substances", "points": 1 }
+      ],
+      "explanation": "For a sphere, surface over volume is $\\frac{3}{r}$, so it falls as the radius grows."
+    },
+    {
+      "id": "secretion-path",
+      "type": "long_answer",
+      "prompt": "Describe the path of a secreted protein from its synthesis to its release.",
+      "topic": "Organelles",
+      "points": 6,
+      "importance": 5,
+      "importance_reason": "Example exam, question 5; two pages in the summary",
+      "source": { "kind": "past_exam", "ref": "Example exam, question 5" },
+      "model_answer": "Ribosomes on the rough ER make the protein, which enters the ER lumen, where it is folded and first modified. Vesicles carry it to the Golgi apparatus. There it is modified further and sorted. Secretory vesicles take it to the plasma membrane and release it by exocytosis.",
+      "key_points": [
+        { "text": "Synthesis by ribosomes on the rough ER, into its lumen", "points": 2 },
+        { "text": "Folding and first modification in the ER", "points": 1 },
+        { "text": "Transport to the Golgi in vesicles", "points": 1 },
+        { "text": "Further modification and sorting in the Golgi", "points": 1 },
+        { "text": "Release by exocytosis of secretory vesicles", "points": 1 }
+      ],
+      "explanation": "The order is rough ER, Golgi apparatus, secretory vesicle, plasma membrane."
+    }
+  ]
+}

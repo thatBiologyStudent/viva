@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env*
+.claude/
+*.jks
+*.keystore
+keystore.properties
+__pycache__/
+# Built by scripts/build-skill.py
+skill/dist/
+public/viva-deck.skill
+public/example.viva
+release/
