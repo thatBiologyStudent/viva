@@ -28,6 +28,9 @@ export function ImportDialog({ files, onClose }: { files: File[]; onClose: () =>
   const [targets, setTargets] = useState<Record<number, string>>({});
   const [overwrite, setOverwrite] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** By position in the list: files already imported, and why others were not. */
+  const [done] = useState(() => new Set<number>());
+  const [failed, setFailed] = useState<Record<number, string>>({});
   const subjects = useLiveQuery(() => db.subjects.toArray(), []) ?? [];
 
   useEffect(() => {
@@ -36,19 +39,29 @@ export function ImportDialog({ files, onClose }: { files: File[]; onClose: () =>
     return () => void (live = false);
   }, [files]);
 
-  const good = previews?.filter((p) => p.file.deck) ?? [];
+  const good = previews?.filter((p, i) => p.file.deck && !done.has(i)) ?? [];
   const run = async () => {
     setBusy(true);
     const touched = new Set<string>();
-    try {
-      for (const [i, p] of previews!.entries()) if (p.file.deck) touched.add(await importDeck(p.file, { subjectId: targets[i] || undefined, overwriteEdited: overwrite }));
-      toast(`Imported ${plural(good.length, 'file')}`);
-      onClose();
-      if (touched.size === 1) go(['subject', [...touched][0]]);
-    } catch (e) {
-      toast(`Import failed: ${e instanceof Error ? e.message : e}`);
-      setBusy(false);
+    const bad: typeof failed = {};
+    // One bad file must not keep the others out.
+    for (const [i, p] of previews!.entries()) {
+      if (!p.file.deck || done.has(i)) continue;
+      try {
+        touched.add(await importDeck(p.file, { subjectId: targets[i] || undefined, overwriteEdited: overwrite }));
+        done.add(i);
+      } catch (e) {
+        bad[i] = e instanceof Error ? e.message : String(e);
+      }
     }
+    if (done.size) toast(`Imported ${plural(done.size, 'file')}`);
+    if (Object.keys(bad).length) {
+      setFailed(bad);
+      setBusy(false);
+      return;
+    }
+    onClose();
+    if (touched.size === 1) go(['subject', [...touched][0]]);
   };
 
   return (
@@ -58,7 +71,7 @@ export function ImportDialog({ files, onClose }: { files: File[]; onClose: () =>
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{done.size ? 'Close' : 'Cancel'}</Button>
           <Button kind="primary" disabled={!good.length || busy} onClick={() => void run()}>{busy ? 'Importing…' : good.length ? `Import ${plural(good.reduce((n, p) => n + p.file.deck!.questions.length, 0), 'question')}` : 'Import'}</Button>
         </>
       }
@@ -86,13 +99,15 @@ export function ImportDialog({ files, onClose }: { files: File[]; onClose: () =>
                   )}
                 </div>
               </div>
-              {p.existing && (
+              {done.has(i) && <p className="text-sm text-good">Imported.</p>}
+              {failed[i] && <p className="text-sm text-wrong">Not imported: {failed[i]}</p>}
+              {p.existing && !done.has(i) && (
                 <p className="rounded-lg bg-pen-soft p-3 text-sm">
                   Updates a file you already have: {p.added} new, {p.changed} changed, {p.removed} removed. Your progress is kept.
                   {p.editedConflicts > 0 && ` ${plural(p.editedConflicts, 'question')} you edited will stay as you left ${p.editedConflicts === 1 ? 'it' : 'them'}, unless you choose otherwise below.`}
                 </p>
               )}
-              {deck && (
+              {deck && !done.has(i) && (
                 <label className="flex flex-wrap items-center gap-3">
                   <span className="font-semibold">Subject</span>
                   <select className="field w-auto! max-w-full" value={targets[i] ?? match?.id ?? ''} onChange={(e) => setTargets({ ...targets, [i]: e.target.value })}>

@@ -4,7 +4,7 @@ import { ChevronRight, Plus, Settings2, Trash2 } from 'lucide-react';
 import { db, type DeckRow, type Subject } from '../../db';
 import { deleteSubject } from '../../db/library';
 import { go, href } from '../../route';
-import { Button, Confirm, Dialog, Field, IconButton, LazyInput, Legend, percent, plural, Progress } from '../ui';
+import { Button, Confirm, Dialog, Field, IconButton, LazyInput, Legend, percent, plural, Progress, toast } from '../ui';
 import { Page } from '../ui/Page';
 import { ExamPanel, PastExams } from '../exam/ExamPanel';
 import { count, dayText, examText, todoText, useLibrary } from './stats';
@@ -32,6 +32,10 @@ export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
   const lectures = decks.filter((d) => !isPast.has(d.id));
   const past = decks.filter((d) => isPast.has(d.id)).reverse();
   const todo = c.due + c.fresh;
+  const remove = () => {
+    go([], undefined, true);
+    void deleteSubject(id).then(() => toast(`Deleted ${s.name}`), (e) => toast(`Could not delete it: ${e instanceof Error ? e.message : e}`));
+  };
   const deckList = (list: DeckRow[]) => (
     <ul className="card divide-y divide-line empty:hidden">
       {list.map((d) => {
@@ -123,16 +127,17 @@ export function SubjectPage({ id, onAdd }: { id: string; onAdd: () => void }) {
         )}
 
         <PastExams exams={exams ?? []} />
+
+        <Button kind="danger" onClick={() => setOpen('remove')}><Trash2 size={18} aria-hidden /> Delete subject</Button>
       </div>
       {open === 'options' && (
         <Dialog title="Subject options" onClose={() => setOpen(undefined)} footer={<Button kind="primary" onClick={() => setOpen(undefined)}>Done</Button>}>
           <Field label="Name"><LazyInput value={s.name} onSave={(v) => v.trim() && save({ name: v.trim(), aliases: [...new Set([...s.aliases, s.id])] })} /></Field>
-          <Button kind="danger" className="mt-6" onClick={() => setOpen('remove')}><Trash2 size={18} aria-hidden /> Delete subject</Button>
         </Dialog>
       )}
       {open === 'remove' && (
-        <Confirm danger title={`Delete ${s.name}?`} action="Delete" onClose={() => setOpen(undefined)} onConfirm={() => void deleteSubject(id).then(() => go([], undefined, true))}>
-          All its lectures, questions and your answers are removed, on synced devices too. This cannot be undone.
+        <Confirm danger title={`Delete ${s.name}?`} action="Delete" onClose={() => setOpen(undefined)} onConfirm={remove}>
+          {plural(lib.decks.length, 'file')} with {plural(lib.questions.length, 'question')} and your answers to them are removed, on synced devices too. This cannot be undone.
         </Confirm>
       )}
     </Page>

@@ -130,10 +130,17 @@ export async function importDeck(file: DeckFile, opts: ImportOptions = {}, targe
 
 /** Each device tidies up for itself; another one may still need the image, so nothing is synced. */
 export async function removeUnusedImages(target: VivaDatabase = db): Promise<void> {
-  const used = new Set(await target.questions.orderBy('imageId').uniqueKeys());
-  const all = await target.mediaBlobs.toCollection().primaryKeys();
-  const gone = all.filter((id) => !used.has(id));
-  if (gone.length) await target.quietly([target.mediaBlobs], () => target.mediaBlobs.bulkDelete(gone));
+  // Asked picture by picture: listing all keys of the index fails in WebKit ("Unable to open cursor")
+  // when there are many questions and none has a picture.
+  try {
+    const all = await target.mediaBlobs.toCollection().primaryKeys();
+    const uses = await Promise.all(all.map((id) => target.questions.where('imageId').equals(id).count()));
+    const gone = all.filter((_, i) => !uses[i]);
+    if (gone.length) await target.quietly([target.mediaBlobs], () => target.mediaBlobs.bulkDelete(gone));
+  } catch (e) {
+    // What it was called after is already saved. The next start tries again.
+    console.warn('Unused pictures were not removed', e);
+  }
 }
 
 /** Store a picture chosen in the editor. Hashed before any transaction, as above. */

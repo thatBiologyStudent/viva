@@ -32,6 +32,11 @@ export function DeckPage({ id }: { id: string }) {
     await db.drafts.put(draft);
     go(['exam', draft.id]);
   };
+  // Leave first, so that this page never shows itself as "Not found".
+  const remove = () => {
+    go(['subject', deck.subjectId], undefined, true);
+    void deleteDeck(id).then(() => toast(`Deleted ${deck.title}`), (e) => toast(`Could not delete it: ${e instanceof Error ? e.message : e}`));
+  };
   return (
     <Page title={deck.title} back={['subject', deck.subjectId]} actions={<Button kind={past ? 'plain' : 'primary'} disabled={!questions.length} onClick={() => go(['practice'], { deck: id })}>Practise</Button>}>
       <p className="mb-4 text-muted">
@@ -72,7 +77,7 @@ export function DeckPage({ id }: { id: string }) {
       <div className="mt-8"><Switch label="This is a past exam" hint="Then it is listed under Past exams instead of Lectures." checked={past} onChange={(v) => void db.decks.update(id, { kind: v ? 'past_exam' : 'lecture' })} /></div>
       <Button kind="danger" className="mt-4" onClick={() => setRemoving(true)}><Trash2 size={18} aria-hidden /> {past ? 'Delete past exam' : 'Delete lecture'}</Button>
       {removing && (
-        <Confirm danger title={`Delete ${deck.title}?`} action="Delete" onClose={() => setRemoving(false)} onConfirm={() => void deleteDeck(id).then(() => go(['subject', deck.subjectId], undefined, true))}>
+        <Confirm danger title={`Delete ${deck.title}?`} action="Delete" onClose={() => setRemoving(false)} onConfirm={remove}>
           Its questions and your answers to them are removed, on synced devices too. {questions.some((q) => q.own) ? 'Questions you wrote yourself cannot be brought back.' : 'Importing the file again brings the questions back, but not your progress.'}
         </Confirm>
       )}
