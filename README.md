@@ -6,6 +6,14 @@ Practise with questions in the format of your exam. Your AI writes them from you
 
 For Mac, Windows and Android, with sync over your own Wi-Fi. No account, no cloud.
 
+## Install
+
+Get the files from the [latest release](https://github.com/thatBiologyStudent/viva/releases/latest).
+
+- **Mac** (Apple silicon): open the `.dmg` and drag Viva to Applications. It has no paid Apple certificate, so macOS blocks the first start. Open it once, then go to System Settings, Privacy & Security, "Open Anyway".
+- **Android**: open the `.apk` on the phone and allow the installation. [Obtainium](https://github.com/ImranR98/Obtainium) can keep it up to date from this page.
+- **Windows**: run the `-setup.exe`, once a release has one.
+
 ## How it works
 
 1. **Give your AI the skill.** In the app: Settings, "Save viva-deck.skill". Install it in Claude, or any tool that reads Claude skills. If the tool wants a `.zip`, rename the file.
@@ -54,9 +62,10 @@ Both must be on the same network with the app open on the main device. Answers f
 | For | On | Command |
 |---|---|---|
 | Mac | Mac | `scripts/build-mac.command` |
+| Android | Mac | `scripts/build-android.command` |
 | Windows and Android | Windows | `powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1` |
 
-Results are in `release/`. What each script needs is listed at its top. The Android signing key is made once, in `%USERPROFILE%\.viva-signing`: back it up.
+Results are in `release/`. What each script needs is listed at its top. The Android script for the Mac downloads its tools into `~/.viva-android` (about 4 GB, can be deleted afterwards, or use `--clean`). The Android signing key (`viva.keystore`, `password.txt`) belongs in `~/.viva-signing` (`%USERPROFILE%\.viva-signing` on Windows), the same one on every computer. Back it up. If you build your own version, make your own keys.
 
 ## Updates
 
@@ -64,7 +73,7 @@ On Mac and Windows the app looks for a new release at every start and every six 
 
 Updates are only accepted when signed with the key in `~/.viva-signing/updater.key` (`%USERPROFILE%\.viva-signing\updater.key` on Windows). It is not in this repository. The same file is needed on both computers. **Back it up: without it, installed copies can never be updated again.**
 
-For a release: raise `version` in `src-tauri/tauri.conf.json`, run both build scripts, put all files in one `release/` folder, run `python3 scripts/update-manifest.py`, and upload everything in `release/` for that version to a GitHub release with the tag `v<version>`. The repository has to be public for the app to see it.
+For a release: raise `version` in `src-tauri/tauri.conf.json`, run the build scripts, put all files in one `release/` folder, run `python3 scripts/update-manifest.py`, and upload everything in `release/` for that version to a GitHub release with the tag `v<version>`. The repository has to be public for the app to see it.
 
 For development: `bun install`, `bun run dev`, `bun run test`, `bun run lint`.
 

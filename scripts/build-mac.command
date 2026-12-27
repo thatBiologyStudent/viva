@@ -22,8 +22,12 @@ else
   echo "No $KEY: building without update files."
   EXTRA=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
 fi
+export RUSTC_WRAPPER="$PWD/scripts/rustc-no-paths.sh"
 # CI=true: no Finder window pops up to arrange the dmg.
 CI=true bun x tauri build --bundles app,dmg ${EXTRA[@]+"${EXTRA[@]}"}
+if grep -qF "$HOME" src-tauri/target/release/bundle/macos/Viva.app/Contents/MacOS/Viva; then
+  echo "The app contains the path $HOME. Not copied to release/."; exit 1
+fi
 mkdir -p release
 VERSION=$(python3 -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
 cp "src-tauri/target/release/bundle/dmg/Viva_${VERSION}_aarch64.dmg" release/
@@ -35,4 +39,4 @@ fi
 echo
 echo "Done:"
 ls -lh release/
-echo "First start: right-click the app, Open. It is not signed with a paid Apple account."
+echo "First start: open it once, then System Settings, Privacy & Security, Open Anyway. It is not signed with a paid Apple account."

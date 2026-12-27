@@ -10,9 +10,8 @@
 # For Android also: a JDK 17 or newer (JAVA_HOME), the Android SDK (ANDROID_HOME) with
 # platform-tools, a platform, build-tools and an NDK (NDK_HOME).
 #
-# The first Android build creates the Android project and a signing key. The key is kept in
-# %USERPROFILE%\.viva-signing, outside this folder. BACK THAT FOLDER UP: without the same key a new
-# version cannot be installed over the old one.
+# The signing keys are expected in %USERPROFILE%\.viva-signing, outside this folder: updater.key,
+# viva.keystore and password.txt, the same files as on the Mac.
 param([ValidateSet('all', 'windows', 'android')][string]$Only = 'all')
 
 $ErrorActionPreference = 'Stop'
@@ -50,7 +49,10 @@ if ($Only -ne 'android') {
         [IO.File]::WriteAllText($noUpdate, '{"bundle":{"createUpdaterArtifacts":false}}')
         $build += @('--config', $noUpdate)
     }
+    # Without this the finished app contains the paths of this computer, and with them the user name.
+    $env:RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=C:\build"
     Run 'bun' $build
+    Remove-Item Env:RUSTFLAGS
     Copy-Item "src-tauri\target\release\bundle\nsis\Viva_${version}_*-setup.exe*" 'release\' -Force
 }
 
@@ -86,22 +88,28 @@ if ($Only -ne 'windows') {
     Copy-Item 'scripts\android\MainActivity.kt' "$main\java\app\viva\practice\MainActivity.kt" -Force
     Copy-Item 'src-tauri\icons\android\*' "$main\res" -Recurse -Force
 
-    # The signing key, made once.
+    # The same signing key as on the Mac. A new one would make an APK that phones refuse as an update.
     $keys = Join-Path $env:USERPROFILE '.viva-signing'
     $store = Join-Path $keys 'viva.keystore'
     $pass = Join-Path $keys 'password.txt'
-    if (-not (Test-Path $store)) {
-        New-Item -ItemType Directory -Force $keys | Out-Null
-        [IO.File]::WriteAllText($pass, [guid]::NewGuid().ToString('N'), $utf8)
-        Run (Join-Path $env:JAVA_HOME 'bin\keytool.exe') @('-genkeypair', '-keystore', $store, '-alias', 'viva', '-keyalg', 'RSA', '-keysize', '3072', '-validity', '20000', '-storepass:file', $pass, '-keypass:file', $pass, '-dname', 'CN=Viva')
-        Write-Host "New signing key in $keys. Back this folder up." -ForegroundColor Yellow
-    }
+    if (-not (Test-Path $store) -or -not (Test-Path $pass)) { throw "The Android signing key is missing: $store and password.txt. Copy them from your backup." }
 
     $apks = "$android\app\build\outputs\apk\universal\release"
     if (Test-Path $apks) { Remove-Item "$apks\*.apk" }
+    # As above: no paths of this computer in the app. Tauri may replace these flags, so it is checked below.
+    $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=C:\build"
     Run 'bun' @('x', 'tauri', 'android', 'build', '--apk', '--target', 'aarch64')
     $built = Get-ChildItem "$apks\*.apk" | Select-Object -First 1
     if (-not $built) { throw "No APK found in $apks." }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead($built.FullName)
+    $memory = New-Object IO.MemoryStream
+    $lib = $zip.GetEntry('lib/arm64-v8a/libviva_lib.so').Open()
+    $lib.CopyTo($memory)
+    $lib.Dispose(); $zip.Dispose()
+    if ([Text.Encoding]::GetEncoding(28591).GetString($memory.ToArray()).Contains($env:USERPROFILE)) {
+        Write-Host "The Android app contains the path $env:USERPROFILE, with your user name. Do not publish it if that is private; build it on the Mac instead." -ForegroundColor Yellow
+    }
     $out = "release\Viva_${version}.apk"
     $aligned = "$apks\aligned.apk"
     Run (Join-Path $tools.FullName 'zipalign.exe') @('-f', '-P', '16', '4', $built.FullName, $aligned)
